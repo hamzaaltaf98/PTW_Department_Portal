@@ -4712,7 +4712,7 @@ function pruneOldDriveFiles() {
         &lt;/div&gt;
         &lt;div id=&quot;mkSyncStatusPill&quot; class=&quot;text-[11px] font-semibold text-slate-500 flex items-center gap-1.5&quot;&gt;
           &lt;span class=&quot;w-2 h-2 rounded-full bg-emerald-500&quot;&gt;&lt;/span&gt;
-          &lt;span&gt;Reservations only convert to ACTIVE when the PDF copy is uploaded in Tab 1&lt;/span&gt;
+          &lt;span&gt;Auto-syncs with Tab 1 uploads &amp;amp; clears matched reservations&lt;/span&gt;
         &lt;/div&gt;
       &lt;/div&gt;
 
@@ -9034,7 +9034,7 @@ function pruneOldDriveFiles() {
         const q = (document.getElementById(&#x27;mkSearchPool&#x27;).value || &#x27;&#x27;).trim().toLowerCase();
         const tbody = document.getElementById(&#x27;mkPoolTableBody&#x27;);
 
-        const filtered = getFilteredReservations().filter(r =&gt; {
+        const filtered = reservations.filter(r =&gt; {
           if (catF !== &#x27;ALL&#x27; &amp;&amp; r.category !== catF) return false;
           if (stF !== &#x27;ALL&#x27; &amp;&amp; r.status !== stF) return false;
           if (q &amp;&amp; !(r.id.toLowerCase().includes(q) || (r.company||&#x27;&#x27;).toLowerCase().includes(q) || (r.note||&#x27;&#x27;).toLowerCase().includes(q))) return false;
@@ -9054,17 +9054,17 @@ function pruneOldDriveFiles() {
               &lt;td class=&quot;px-3 py-2 font-bold text-[#163664]&quot;&gt;${r.category}&lt;/td&gt;
               &lt;td class=&quot;px-3 py-2&quot;&gt;${stBadge}&lt;/td&gt;
               &lt;td class=&quot;px-3 py-2&quot;&gt;
-                ${isRes
-                  ? `&lt;input type=&quot;text&quot; list=&quot;mkCompanyDatalist&quot; value=&quot;${(r.company||&#x27;&#x27;).replace(/&quot;/g,&#x27;&amp;quot;&#x27;)}&quot; data-reassign-idx=&quot;${realIdx}&quot;
-                      title=&quot;Edit to reassign unused reservation to any Subcontractor or WISON&quot;
-                      class=&quot;px-2 py-1 rounded border border-slate-300 bg-white text-xs font-bold text-slate-800 w-32 focus:border-[#E60012] focus:outline-none&quot; /&gt;`
-                  : `&lt;span class=&quot;font-bold text-slate-800 text-xs&quot;&gt;${(r.company||&#x27;&#x27;)}&lt;/span&gt;`
-                }
+                &lt;input type=&quot;text&quot; list=&quot;mkCompanyDatalist&quot; value=&quot;${(r.company||&#x27;&#x27;).replace(/&quot;/g,&#x27;&amp;quot;&#x27;)}&quot; data-reassign-idx=&quot;${realIdx}&quot;
+                  title=&quot;Edit to reassign unused permit/cert to any Subcontractor or WISON&quot;
+                  class=&quot;px-2 py-1 rounded border border-slate-300 bg-white text-xs font-bold text-slate-800 w-32 focus:border-[#E60012] focus:outline-none&quot; /&gt;
               &lt;/td&gt;
               &lt;td class=&quot;px-3 py-2 text-slate-600 max-w-[200px] truncate&quot; title=&quot;${(r.note||&#x27;&#x27;).replace(/&quot;/g,&#x27;&amp;quot;&#x27;)}&quot;&gt;${r.note || &#x27;&#x27;}&lt;/td&gt;
-              &lt;td class=&quot;px-3 py-2 text-right whitespace-nowrap&quot;&gt;
+              &lt;td class=&quot;px-3 py-2 text-right whitespace-nowrap space-x-1&quot;&gt;
                 &lt;button type=&quot;button&quot; data-use-idx=&quot;${realIdx}&quot; class=&quot;px-2.5 py-1 rounded-lg bg-[#E60012] hover:bg-[#C4000F] text-white font-bold text-[11px]&quot;&gt;
-                  ${isRes ? &#x27;Create Draft&#x27; : &#x27;Edit&#x27;}
+                  ${isRes ? &#x27;Create&#x27; : &#x27;Edit&#x27;}
+                &lt;/button&gt;
+                &lt;button type=&quot;button&quot; data-del-res=&quot;${realIdx}&quot; title=&quot;Remove from pool&quot; class=&quot;px-1.5 py-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 text-[11px]&quot;&gt;
+                  &amp;times;
                 &lt;/button&gt;
               &lt;/td&gt;
             &lt;/tr&gt;
@@ -9576,22 +9576,22 @@ function pruneOldDriveFiles() {
       }
 
       // =========================================================================
-      // OFFICIAL PDF GENERATOR (USING PDF-LIB + EXACT OFFICIAL BLANK TEMPLATES)
+      // OFFICIAL PDF GENERATOR (PIXEL-EXACT ACROFORM BOXES + VECTOR CHECKMARKS)
       // =========================================================================
-      async function generateOfficialPdf(rec) {
-        if (!window.PDFLib) {
-          alert(&#x27;PDF library is still loading. Please try again in a second.&#x27;);
-          return;
-        }
-        const { PDFDocument, rgb, StandardFonts } = window.PDFLib;
+      async function buildOfficialPdfBytes(rec) {
+        if (!window.PDFLib) return null;
+        const { PDFDocument, rgb, StandardFonts, LineCapStyle } = window.PDFLib;
         const pdfDoc = await PDFDocument.create();
-        const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+        const fontReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
         const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-        const ink = rgb(0.02, 0.12, 0.58); // Crisp dark blue ink matching official samples
+
+        // Exact colors matching official ADNOC/Wison filled samples (image_cc8f7e.jpg)
+        const inkBlue = rgb(0.27, 0.53, 0.80);   // #4587CC official form blue
+        const inkRed  = rgb(0.84, 0.20, 0.20);   // #D63333 official permit number red
+        const inkTick = rgb(0.20, 0.22, 0.26);   // crisp charcoal checkmark
 
         const bgs = TEMPLATE_BGS[rec.docType] || TEMPLATE_BGS.CWP;
         const isPermit = [&#x27;CWP&#x27;,&#x27;HWP&#x27;,&#x27;GWP&#x27;].includes(rec.docType);
-        // A3 Landscape for Permits (1190.55 x 841.89 pt), A4 Portrait for Certificates (595.28 x 841.89 pt)
         const W = isPermit ? 1190.55 : 595.28;
         const H = 841.89;
 
@@ -9606,211 +9606,307 @@ function pruneOldDriveFiles() {
         }
 
         const p1 = pages[0];
-        const drawBoxText = (txt, nx, ny, nw, nh, opts = {}) =&gt; {
-          if (!txt) return;
-          const s = String(txt).trim();
-          if (!s) return;
-          const x = nx * W + 2;
-          const maxW = Math.max(20, nw * W - 4);
-          const fObj = opts.bold ? fontBold : font;
-          const fSize = opts.size || (isPermit ? 8.2 : 8.5);
-          const lineH = fSize * 1.2;
-          // Word wrap
-          const words = s.replace(/\r/g, &#x27;&#x27;).split(/\s+/);
-          const lines = [];
-          let cur = &#x27;&#x27;;
-          for (const w of words) {
-            const test = cur ? cur + &#x27; &#x27; + w : w;
-            if (fObj.widthOfTextAtSize(test, fSize) &gt; maxW &amp;&amp; cur) {
-              lines.push(cur);
-              cur = w;
-            } else cur = test;
-          }
-          if (cur) lines.push(cur);
-          const maxLines = Math.max(1, Math.floor((nh * H) / lineH));
-          const topY = (ny + nh) * H - fSize - 1;
-          lines.slice(0, maxLines).forEach((ln, i) =&gt; {
-            p1.drawText(ln, { x, y: topY - i * lineH, size: fSize, font: fObj, color: ink });
-          });
+
+        // Crisp vector checkmark (✓) centered inside exact AcroForm checkbox [nx, ny, nw, nh]
+        const drawTick = (nx, ny, nw, nh, pageRef) =&gt; {
+          const pg = pageRef || p1;
+          const bw = (nw || (isPermit ? 0.0046 : 0.0155)) * W;
+          const bh = (nh || (isPermit ? 0.0064 : 0.0108)) * H;
+          const bx = nx * W;
+          const by = ny * H;
+          const x1 = bx + bw * 0.16, y1 = by + bh * 0.48;
+          const x2 = bx + bw * 0.42, y2 = by + bh * 0.18;
+          const x3 = bx + bw * 0.86, y3 = by + bh * 0.84;
+          const thick = isPermit ? 1.35 : 1.45;
+          pg.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: thick, color: inkTick, lineCap: LineCapStyle.Round });
+          pg.drawLine({ start: { x: x2, y: y2 }, end: { x: x3, y: y3 }, thickness: thick, color: inkTick, lineCap: LineCapStyle.Round });
         };
 
-        const drawTick = (nx, ny) =&gt; {
-          p1.drawText(&#x27;X&#x27;, { x: nx * W + 1, y: ny * H + 1, size: isPermit ? 7.5 : 9, font: fontBold, color: ink });
+        // Precision box text renderer: single-line auto-shrink + vertical/horizontal centering, or multi-line wrapped
+        const drawBoxText = (txt, nx, ny, nw, nh, opts = {}) =&gt; {
+          if (txt === undefined || txt === null) return;
+          const s = String(txt).trim();
+          if (!s) return;
+          const pg = opts.page || p1;
+          const bx = nx * W;
+          const by = ny * H;
+          const bw = nw * W;
+          const bh = nh * H;
+          const padX = opts.padX !== undefined ? opts.padX : 2.5;
+          const maxW = Math.max(12, bw - padX * 2);
+          const fObj = opts.bold === false ? fontReg : fontBold; // Official samples use Bold Blue
+          const col = opts.color || inkBlue;
+          let fSize = opts.size || (isPermit ? 7.6 : 8.5);
+          const minSize = opts.minSize || 5.2;
+
+          if (opts.singleLine) {
+            const clean = s.replace(/\s+/g, &#x27; &#x27;);
+            while (fSize &gt; minSize &amp;&amp; fObj.widthOfTextAtSize(clean, fSize) &gt; maxW) {
+              fSize -= 0.25;
+            }
+            const tw = fObj.widthOfTextAtSize(clean, fSize);
+            let drawX = bx + padX;
+            if (opts.align === &#x27;center&#x27;) drawX = bx + Math.max(padX, (bw - tw) / 2);
+            else if (opts.align === &#x27;right&#x27;) drawX = bx + Math.max(padX, bw - tw - padX);
+            const drawY = by + (bh - fSize * 0.72) / 2;
+            pg.drawText(clean, { x: drawX, y: drawY, size: fSize, font: fObj, color: col });
+            return;
+          }
+
+          // Multi-line word-wrap with preserved newlines &amp; auto-shrink if overflowing box height
+          const wrapAtSize = (sz) =&gt; {
+            const out = [];
+            s.replace(/\r/g, &#x27;&#x27;).split(&#x27;\n&#x27;).forEach(para =&gt; {
+              if (!para.trim()) { out.push(&#x27;&#x27;); return; }
+              const words = para.trim().split(/\s+/);
+              let cur = &#x27;&#x27;;
+              for (const w of words) {
+                const test = cur ? cur + &#x27; &#x27; + w : w;
+                if (fObj.widthOfTextAtSize(test, sz) &gt; maxW &amp;&amp; cur) {
+                  out.push(cur);
+                  cur = w;
+                } else cur = test;
+              }
+              if (cur) out.push(cur);
+            });
+            return out;
+          };
+
+          let lines = wrapAtSize(fSize);
+          let lineH = fSize * 1.18;
+          while (fSize &gt; minSize &amp;&amp; (lines.length * lineH) &gt; (bh - 2)) {
+            fSize -= 0.3;
+            lineH = fSize * 1.16;
+            lines = wrapAtSize(fSize);
+          }
+          const maxLines = Math.max(1, Math.floor((bh - 1) / lineH));
+          const usedLines = lines.slice(0, maxLines);
+          const totalTextH = usedLines.length * lineH;
+          let startY;
+          if (opts.valign === &#x27;middle&#x27;) {
+            startY = by + bh - ((bh - totalTextH) / 2) - fSize * 0.82;
+          } else {
+            startY = by + bh - fSize - 1.8;
+          }
+          usedLines.forEach((ln, i) =&gt; {
+            if (!ln) return;
+            const tw = fObj.widthOfTextAtSize(ln, fSize);
+            let drawX = bx + padX;
+            if (opts.align === &#x27;center&#x27;) drawX = bx + Math.max(padX, (bw - tw) / 2);
+            pg.drawText(ln, { x: drawX, y: startY - i * lineH, size: fSize, font: fObj, color: col });
+          });
         };
 
         const d = rec.data || {};
         if (isPermit) {
-          // Exact normalized coordinates extracted from Rev. 2 August 2024 CWP/HWP/GWP templates
-          drawBoxText(rec.number, 0.080, 0.886, 0.095, 0.017, { bold: true, size: 8.5 });
-          drawBoxText(rec.company, 0.241, 0.882, 0.095, 0.025, { bold: true, size: 8.8 });
-          drawBoxText(rec.startDate, 0.417, 0.894, 0.079, 0.015, { bold: true, size: 8.2 });
-          drawBoxText(rec.dueDate, 0.417, 0.877, 0.079, 0.015, { bold: true, size: 8.2 });
+          // Exact AcroForm widget rectangles from Rev. 2 August 2024 CWP/HWP/GWP templates
+          // Header strip: Permit No. (RED, centered), Company (BLUE, centered), Start/Finish Dates (BLUE, centered)
+          drawBoxText(rec.number, 0.0803, 0.8863, 0.0912, 0.0163, { singleLine: true, align: &#x27;center&#x27;, size: 8.8, color: inkRed });
+          drawBoxText(rec.company, 0.2409, 0.8781, 0.0935, 0.0301, { singleLine: true, align: &#x27;center&#x27;, size: 9.2 });
+          drawBoxText(rec.startDate, 0.4173, 0.8942, 0.0786, 0.0145, { singleLine: true, align: &#x27;center&#x27;, size: 8.2 });
+          drawBoxText(rec.dueDate, 0.4173, 0.8772, 0.0786, 0.0145, { singleLine: true, align: &#x27;center&#x27;, size: 8.2 });
 
-          // Nature of Work checkboxes (4 cols x 3 rows in Section 1a)
+          // 1. (a) Nature of Work checkboxes (exact [nx, ny, nw, nh] from field_maps.json)
           const natureCoords = [
-            [0.024, 0.835], [0.139, 0.835], [0.260, 0.835], [0.382, 0.835],
-            [0.024, 0.819], [0.139, 0.819], [0.260, 0.819], [0.382, 0.819],
-            [0.024, 0.804], [0.139, 0.804]
+            [0.0241, 0.8354, 0.0046, 0.0064], [0.1394, 0.8353, 0.0046, 0.0064], [0.2600, 0.8355, 0.0046, 0.0064], [0.3835, 0.8354, 0.0046, 0.0064],
+            [0.0241, 0.8194, 0.0046, 0.0064], [0.1394, 0.8194, 0.0046, 0.0064], [0.2601, 0.8195, 0.0047, 0.0064], [0.3834, 0.8194, 0.0046, 0.0064],
+            [0.0241, 0.8033, 0.0046, 0.0064], [0.1394, 0.8036, 0.0046, 0.0064]
           ];
           const optKeys = PERMIT_NATURE_OPTS[rec.docType].map(x =&gt; x[0]);
           (d.natureChecks || []).forEach(k =&gt; {
             const idx = optKeys.indexOf(k);
-            if (idx &gt;= 0 &amp;&amp; natureCoords[idx]) drawTick(natureCoords[idx][0], natureCoords[idx][1]);
+            if (idx &gt;= 0 &amp;&amp; natureCoords[idx]) drawTick(...natureCoords[idx]);
           });
-          if (d.natureOther) drawBoxText(d.natureOther, 0.146, 0.803, 0.22, 0.012, { size: 7.5 });
+          // Other text boxes (auto-split by &#x27;/&#x27; across box 1 &amp; box 2 just like official CWP!)
+          if (d.natureOther) {
+            const parts = String(d.natureOther).split(/\s*\/\s*/).filter(Boolean);
+            if (parts.length &gt;= 2) {
+              drawTick(0.1394, 0.8036, 0.0046, 0.0064);
+              drawBoxText(parts[0], 0.1461, 0.8047, 0.0969, 0.0104, { singleLine: true, size: 7.0 });
+              drawTick(0.2601, 0.8034, 0.0047, 0.0064);
+              drawBoxText(parts.slice(1).join(&#x27; / &#x27;), 0.2673, 0.8040, 0.1044, 0.0104, { singleLine: true, size: 7.0 });
+            } else {
+              drawTick(0.1394, 0.8036, 0.0046, 0.0064);
+              drawBoxText(d.natureOther, 0.1461, 0.8047, 0.0969, 0.0104, { singleLine: true, size: 7.0 });
+            }
+          }
 
-          // 1b &amp; 1c
-          drawBoxText(d.project, 0.114, 0.766, 0.153, 0.016, { size: 7.4 });
-          drawBoxText(d.location, 0.114, 0.736, 0.153, 0.026, { size: 7.6 });
-          drawBoxText(d.equipDesc, 0.114, 0.703, 0.080, 0.025, { size: 7.6 });
-          drawBoxText(d.hacZone, 0.223, 0.718, 0.043, 0.012, { size: 7.6 });
-          drawBoxText(d.h2sZone, 0.223, 0.702, 0.043, 0.012, { size: 7.6 });
-          drawBoxText(d.discipline, 0.359, 0.769, 0.136, 0.014, { size: 7.8 });
-          drawBoxText(d.workers, 0.359, 0.751, 0.135, 0.014, { size: 8.2 });
-          drawTick(d.iwap === &#x27;Emergency&#x27; ? 0.478 : 0.396, 0.737);
-          drawTick(d.simops === &#x27;Yes&#x27; ? 0.396 : 0.478, 0.720);
-          drawTick(d.paPresence === &#x27;Yes&#x27; ? 0.396 : 0.478, 0.704);
+          // 1. (b) Project Name / Location / Equipment &amp; 1. (c) Work Planning Details
+          drawBoxText(d.project,    0.1137, 0.7665, 0.1534, 0.0150, { singleLine: true, size: 7.6 });
+          drawBoxText(d.location,   0.1139, 0.7364, 0.1530, 0.0256, { valign: &#x27;middle&#x27;, size: 7.6 });
+          drawBoxText(d.equipDesc,  0.1145, 0.7013, 0.0810, 0.0316, { singleLine: true, size: 7.6 });
+          drawBoxText(d.hacZone,    0.2235, 0.7186, 0.0304, 0.0117, { singleLine: true, size: 7.6 });
+          drawBoxText(d.h2sZone,    0.2233, 0.7030, 0.0304, 0.0117, { singleLine: true, size: 7.6 });
+          drawBoxText(d.discipline, 0.3590, 0.7697, 0.1355, 0.0130, { singleLine: true, size: 7.8 });
+          drawBoxText(d.workers,    0.3588, 0.7523, 0.1351, 0.0130, { singleLine: true, size: 8.0 });
 
-          // 1d &amp; 1e
-          drawBoxText(d.description, 0.022, 0.595, 0.244, 0.092, { size: 7.5 });
-          drawBoxText(d.tools, 0.359, 0.628, 0.136, 0.056, { size: 7.2 });
-          drawBoxText(d.ignition, 0.359, 0.597, 0.136, 0.024, { size: 7.2 });
-          drawBoxText(d.ppe, 0.359, 0.573, 0.136, 0.018, { size: 7.2 });
+          // IWAP / SIMOPS / PA Presence checkboxes (exact widget boxes!)
+          if (d.iwap === &#x27;Emergency&#x27;) drawTick(0.4785, 0.7376, 0.0065, 0.0088);
+          else drawTick(0.3961, 0.7383, 0.0065, 0.0088);
+          if (d.simops === &#x27;Yes&#x27;) drawTick(0.3962, 0.7214, 0.0065, 0.0088);
+          else drawTick(0.4785, 0.7210, 0.0065, 0.0088);
+          if (d.paPresence === &#x27;Yes&#x27;) drawTick(0.3962, 0.7040, 0.0065, 0.0088);
+          else drawTick(0.4787, 0.7041, 0.0065, 0.0088);
 
-          if (d.certNo) { drawTick(0.024, 0.584); drawBoxText(d.certNo, 0.070, 0.583, 0.085, 0.012, { size: 6.8 }); }
-          if (d.msNo) { drawTick(0.158, 0.584); drawBoxText(d.msNo, 0.188, 0.583, 0.080, 0.012, { size: 6.8 }); }
-          if (d.drawingNo) { drawTick(0.024, 0.571); drawBoxText(d.drawingNo, 0.082, 0.570, 0.075, 0.012, { size: 6.8 }); }
-          if (d.fraNo) { drawTick(0.158, 0.571); drawBoxText(d.fraNo, 0.198, 0.570, 0.070, 0.012, { size: 6.8 }); }
+          // 1. (d) Description of Work &amp; 1. (e) Work Equipment Details
+          drawBoxText(d.description, 0.0201, 0.5985, 0.2473, 0.0874, { size: 7.5 });
+          drawBoxText(d.tools,       0.3566, 0.6270, 0.1390, 0.0592, { size: 7.4 });
+          drawBoxText(d.ignition,    0.3567, 0.5984, 0.1388, 0.0260, { size: 7.4 });
+          drawBoxText(d.ppe,         0.3567, 0.5704, 0.1390, 0.0243, { size: 7.4 });
 
-          // 1f Applicant (JP/PA)
-          drawBoxText(d.jpName, 0.022, 0.517, 0.105, 0.015, { size: 7.6 });
-          drawBoxText(d.jpCompany, 0.129, 0.517, 0.075, 0.015, { size: 7.6 });
-          drawBoxText(d.jpEmpId, 0.211, 0.517, 0.052, 0.015, { size: 7.4 });
-          drawBoxText(d.jpMobile, 0.264, 0.517, 0.076, 0.015, { size: 7.6 });
+          // 1. (d) Attachments row (exact checkboxes + exact single-line auto-fit text boxes)
+          if (d.certNo)    { drawTick(0.0235, 0.5872, 0.0046, 0.0064); drawBoxText(d.certNo,    0.0730, 0.5847, 0.0812, 0.0103, { singleLine: true, size: 7.0 }); }
+          if (d.msNo)      { drawTick(0.1585, 0.5871, 0.0046, 0.0064); drawBoxText(d.msNo,      0.1876, 0.5844, 0.0802, 0.0105, { singleLine: true, size: 7.0 }); }
+          if (d.drawingNo) { drawTick(0.0236, 0.5725, 0.0046, 0.0064); drawBoxText(d.drawingNo, 0.0822, 0.5698, 0.0736, 0.0108, { singleLine: true, size: 7.0 }); }
+          if (d.fraNo)     { drawTick(0.1586, 0.5723, 0.0046, 0.0064); drawBoxText(d.fraNo,     0.2014, 0.5697, 0.0665, 0.0109, { singleLine: true, size: 7.0 }); }
 
-          // 2a Certificates checkboxes
-          const certY = [0.476, 0.462, 0.449, 0.435, 0.422, 0.408, 0.395, 0.381, 0.368, 0.354, 0.341];
+          // 1. (f) Work Permit Request by JP / PA (exact row cells, vertically centered!)
+          drawBoxText(d.jpName,    0.0214, 0.5143, 0.1036, 0.0131, { singleLine: true, size: 7.8 });
+          drawBoxText(d.jpCompany, 0.1272, 0.5143, 0.0758, 0.0131, { singleLine: true, size: 7.8 });
+          drawBoxText(d.jpEmpId,   0.2082, 0.5137, 0.0484, 0.0131, { singleLine: true, size: 7.6 });
+          drawBoxText(d.jpMobile,  0.2590, 0.5145, 0.0766, 0.0131, { singleLine: true, size: 7.8 });
+
+          // 2. (a) Certificates checkboxes (exact 11 rows from field_maps.json)
+          const certBoxes = [
+            [0.1112, 0.4763], [0.1112, 0.4627], [0.1113, 0.4493], [0.1113, 0.4358],
+            [0.1112, 0.4221], [0.1113, 0.4087], [0.1114, 0.3955], [0.1112, 0.3819],
+            [0.1113, 0.3684], [0.1113, 0.3551], [0.1112, 0.3413]
+          ];
           CERT_CHECK_OPTS.forEach(([k], idx) =&gt; {
-            if ((d.certChecks || []).includes(k)) drawTick(0.111, certY[idx]);
+            if ((d.certChecks || []).includes(k) &amp;&amp; certBoxes[idx]) {
+              drawTick(certBoxes[idx][0], certBoxes[idx][1], 0.0046, 0.0064);
+            }
           });
 
-          // 2b ADNOC LSR checkboxes
-          const lsrCoords = {
-            workAuth: [0.143, 0.468], lineFire: [0.260, 0.468],
-            bypass: [0.143, 0.437], toxicGas: [0.260, 0.437],
-            confined: [0.143, 0.406], workHeight: [0.260, 0.406],
-            driving: [0.143, 0.376], hotWork: [0.260, 0.376],
-            energyIso: [0.143, 0.345], safeLift: [0.260, 0.345]
+          // 2. (b) ADNOC LSR checkboxes (exact 10 boxes from field_maps.json!)
+          const lsrBoxes = {
+            workAuth:   [0.1449, 0.4671, 0.0041, 0.0058],
+            lineFire:   [0.2618, 0.4673, 0.0041, 0.0058],
+            bypass:     [0.1449, 0.4385, 0.0041, 0.0058],
+            toxicGas:   [0.2617, 0.4386, 0.0041, 0.0058],
+            confined:   [0.1449, 0.4098, 0.0041, 0.0058],
+            workHeight: [0.2618, 0.4098, 0.0041, 0.0058],
+            driving:    [0.1450, 0.3810, 0.0041, 0.0058],
+            hotWork:    [0.2618, 0.3810, 0.0041, 0.0058],
+            energyIso:  [0.1447, 0.3521, 0.0042, 0.0056],
+            safeLift:   [0.2619, 0.3523, 0.0041, 0.0058]
           };
-          (d.lsrChecks || []).forEach(k =&gt; { if (lsrCoords[k]) drawTick(lsrCoords[k][0], lsrCoords[k][1]); });
+          (d.lsrChecks || []).forEach(k =&gt; {
+            if (lsrBoxes[k]) drawTick(...lsrBoxes[k]);
+          });
 
         } else if (rec.docType === &#x27;VEC&#x27;) {
-          drawBoxText(rec.number, 0.264, 0.896, 0.240, 0.015, { bold: true, size: 9 });
-          drawBoxText(d.project || &#x27;1005312&#x27;, 0.742, 0.896, 0.230, 0.015, { bold: true, size: 9 });
-          drawBoxText(rec.company, 0.154, 0.824, 0.171, 0.031, { bold: true, size: 9.5 });
-          const fuelY = { &#x27;Diesel&#x27;: 0.808, &#x27;Gasoline/Petrol&#x27;: 0.793, &#x27;Battery Operated&#x27;: 0.778, &#x27;Electrical&#x27;: 0.763, &#x27;Natural Gas&#x27;: 0.748, &#x27;Solar&#x27;: 0.733 };
-          if (fuelY[d.fuel || &#x27;Diesel&#x27;]) drawTick(0.168, fuelY[d.fuel || &#x27;Diesel&#x27;]);
-          drawBoxText(d.purpose, 0.154, 0.680, 0.171, 0.042, { size: 8.5 });
-          drawBoxText(d.location, 0.154, 0.625, 0.171, 0.045, { size: 8.5 });
-          drawTick(0.168, d.mode === &#x27;Single&#x27; ? 0.608 : 0.588);
-          drawBoxText(d.duration || &#x27;14&#x27;, 0.245, 0.550, 0.060, 0.025, { bold: true, size: 13 });
+          drawBoxText(rec.number, 0.2641, 0.8972, 0.2389, 0.0119, { singleLine: true, align: &#x27;center&#x27;, size: 8.8, color: inkRed });
+          drawBoxText(d.project || &#x27;1005312&#x27;, 0.7418, 0.8978, 0.2313, 0.0119, { singleLine: true, align: &#x27;center&#x27;, size: 8.8 });
+          drawBoxText(rec.company, 0.1539, 0.8241, 0.1707, 0.0309, { singleLine: true, align: &#x27;center&#x27;, size: 9.5 });
+          const fuelY = { &#x27;Diesel&#x27;: 0.8063, &#x27;Gasoline/Petrol&#x27;: 0.7908, &#x27;Battery Operated&#x27;: 0.7753, &#x27;Electrical&#x27;: 0.7598, &#x27;Natural Gas&#x27;: 0.7443, &#x27;Solar&#x27;: 0.7288 };
+          if (fuelY[d.fuel || &#x27;Diesel&#x27;]) drawTick(0.1648, fuelY[d.fuel || &#x27;Diesel&#x27;], 0.0193, 0.0125);
+          drawBoxText(d.purpose, 0.154, 0.680, 0.171, 0.042, { valign: &#x27;middle&#x27;, size: 8.5 });
+          drawBoxText(d.location, 0.154, 0.625, 0.171, 0.045, { valign: &#x27;middle&#x27;, size: 8.5 });
+          drawTick(0.1648, d.mode === &#x27;Single&#x27; ? 0.606 : 0.586, 0.0193, 0.0125);
+          drawBoxText(d.duration || &#x27;14&#x27;, 0.245, 0.550, 0.060, 0.025, { singleLine: true, align: &#x27;center&#x27;, size: 12.5 });
           (d.vehicles || []).slice(0, 13).forEach((v, idx) =&gt; {
             const ry = 0.816 - idx * 0.0228;
-            drawBoxText(String(idx + 1), 0.331, ry, 0.030, 0.019, { size: 8.5 });
-            drawBoxText(v.serial || &#x27;-&#x27;, 0.366, ry, 0.145, 0.019, { size: 8.5 });
-            drawBoxText(v.reg, 0.517, ry, 0.145, 0.019, { size: 8.5 });
-            drawBoxText(v.make, 0.667, ry, 0.145, 0.019, { size: 8.5 });
-            drawBoxText(v.desc, 0.817, ry, 0.145, 0.019, { size: 8.5 });
+            drawBoxText(String(idx + 1), 0.3310, ry, 0.0303, 0.0193, { singleLine: true, align: &#x27;center&#x27;, size: 8.2 });
+            drawBoxText(v.serial || &#x27;-&#x27;, 0.3663, ry, 0.1453, 0.0193, { singleLine: true, align: &#x27;center&#x27;, size: 8.2 });
+            drawBoxText(v.reg,           0.5166, ry, 0.1453, 0.0193, { singleLine: true, align: &#x27;center&#x27;, size: 8.2 });
+            drawBoxText(v.make,          0.6670, ry, 0.1453, 0.0193, { singleLine: true, align: &#x27;center&#x27;, size: 8.2 });
+            drawBoxText(v.desc,          0.8173, ry, 0.1453, 0.0193, { singleLine: true, align: &#x27;center&#x27;, size: 8.2 });
           });
 
         } else if (rec.docType === &#x27;EXC&#x27;) {
-          drawBoxText(rec.number, 0.264, 0.896, 0.240, 0.015, { bold: true, size: 9 });
-          drawBoxText(d.prevNo || &#x27;N/A&#x27;, 0.736, 0.896, 0.240, 0.015, { size: 9 });
-          drawTick(d.excArea === &#x27;Restricted&#x27; ? 0.358 : 0.483, 0.861);
-          drawBoxText(d.location, 0.187, 0.843, 0.312, 0.015, { size: 8.5 });
-          drawBoxText(rec.area || &#x27;RSGP&#x27;, 0.187, 0.829, 0.312, 0.015, { size: 8.5 });
-          drawBoxText(d.description, 0.189, 0.770, 0.312, 0.035, { size: 8 });
-          drawBoxText(d.excL, 0.195, 0.744, 0.055, 0.014, { bold: true, size: 8.5 });
-          drawBoxText(d.excB, 0.260, 0.744, 0.060, 0.014, { bold: true, size: 8.5 });
-          drawBoxText(d.excD, 0.330, 0.744, 0.055, 0.014, { bold: true, size: 8.5 });
-          drawBoxText(d.excRatio, 0.415, 0.744, 0.065, 0.014, { bold: true, size: 8.5 });
-          drawBoxText(d.tools, 0.189, 0.712, 0.312, 0.026, { size: 8 });
+          drawBoxText(rec.number, 0.2636, 0.8970, 0.2396, 0.0125, { singleLine: true, align: &#x27;center&#x27;, size: 8.8, color: inkRed });
+          drawBoxText(d.prevNo || &#x27;N/A&#x27;, 0.7364, 0.8972, 0.2396, 0.0125, { singleLine: true, align: &#x27;center&#x27;, size: 8.8 });
+          drawTick(d.excArea === &#x27;Restricted&#x27; ? 0.3604 : 0.4822, 0.8607, 0.0153, 0.0102);
+          drawBoxText(d.location, 0.1872, 0.8426, 0.3125, 0.0145, { singleLine: true, size: 8.2 });
+          drawBoxText(rec.area || &#x27;RSGP&#x27;, 0.1872, 0.8290, 0.3125, 0.0145, { singleLine: true, size: 8.2 });
+          drawBoxText(d.description, 0.189, 0.770, 0.312, 0.035, { size: 7.8 });
+          drawBoxText(d.excL, 0.195, 0.744, 0.055, 0.014, { singleLine: true, align: &#x27;center&#x27;, size: 8.2 });
+          drawBoxText(d.excB, 0.260, 0.744, 0.060, 0.014, { singleLine: true, align: &#x27;center&#x27;, size: 8.2 });
+          drawBoxText(d.excD, 0.330, 0.744, 0.055, 0.014, { singleLine: true, align: &#x27;center&#x27;, size: 8.2 });
+          drawBoxText(d.excRatio, 0.415, 0.744, 0.065, 0.014, { singleLine: true, align: &#x27;center&#x27;, size: 8.2 });
+          drawBoxText(d.tools, 0.189, 0.712, 0.312, 0.026, { size: 7.8 });
           (d.assocList || &#x27;&#x27;).split(/\n+/).filter(Boolean).slice(0, 6).forEach((ln, i) =&gt; {
-            drawBoxText(ln, 0.501, 0.837 - i * 0.0145, 0.328, 0.014, { size: 8 });
-            drawBoxText(&#x27;ACTIVE&#x27;, 0.912, 0.837 - i * 0.0145, 0.060, 0.014, { size: 7.5 });
+            drawBoxText(ln, 0.501, 0.8371 - i * 0.0146, 0.3275, 0.0144, { singleLine: true, size: 7.8 });
+            drawBoxText(&#x27;ACTIVE&#x27;, 0.912, 0.8369 - i * 0.0146, 0.0615, 0.0141, { singleLine: true, align: &#x27;center&#x27;, size: 7.5 });
           });
 
         } else if (rec.docType === &#x27;RCC&#x27;) {
-          drawBoxText(rec.number, 0.262, 0.883, 0.239, 0.014, { bold: true, size: 9 });
-          drawBoxText(d.prevNo || &#x27;N/A&#x27;, 0.736, 0.883, 0.239, 0.014, { size: 9 });
-          drawBoxText(d.location, 0.143, 0.830, 0.357, 0.023, { size: 8.5 });
-          drawBoxText(d.description, 0.144, 0.759, 0.357, 0.070, { size: 8 });
-          drawTick(d.rccType === &#x27;Full&#x27; ? 0.275 : 0.431, 0.742);
-          drawBoxText(rec.startDate, 0.143, 0.711, 0.110, 0.024, { size: 8.5 });
-          drawBoxText(rec.dueDate, 0.375, 0.711, 0.126, 0.024, { size: 8.5 });
-          if (d.fraNo) { drawTick(0.275, 0.692); drawBoxText(d.fraNo, 0.415, 0.690, 0.085, 0.018, { size: 8 }); }
-          if (d.drawingNo) { drawTick(0.275, 0.668); drawBoxText(d.drawingNo, 0.415, 0.666, 0.085, 0.018, { size: 8 }); }
+          drawBoxText(rec.number, 0.2622, 0.8832, 0.2388, 0.0122, { singleLine: true, align: &#x27;center&#x27;, size: 8.8, color: inkRed });
+          drawBoxText(d.prevNo || &#x27;N/A&#x27;, 0.7364, 0.8832, 0.2388, 0.0122, { singleLine: true, align: &#x27;center&#x27;, size: 8.8 });
+          drawBoxText(d.location, 0.1432, 0.8302, 0.3572, 0.0229, { singleLine: true, size: 8.2 });
+          drawBoxText(d.description, 0.1438, 0.7586, 0.3572, 0.0706, { size: 8.0 });
+          drawTick(d.rccType === &#x27;Full&#x27; ? 0.2746 : 0.4300, 0.7416, 0.0159, 0.0102);
+          drawBoxText(rec.startDate, 0.143, 0.711, 0.110, 0.024, { singleLine: true, align: &#x27;center&#x27;, size: 8.2 });
+          drawBoxText(rec.dueDate, 0.375, 0.711, 0.126, 0.024, { singleLine: true, align: &#x27;center&#x27;, size: 8.2 });
+          if (d.fraNo) { drawTick(0.2746, 0.692, 0.0159, 0.0102); drawBoxText(d.fraNo, 0.415, 0.690, 0.085, 0.018, { singleLine: true, size: 7.8 }); }
+          if (d.drawingNo) { drawTick(0.2746, 0.668, 0.0159, 0.0102); drawBoxText(d.drawingNo, 0.415, 0.666, 0.085, 0.018, { singleLine: true, size: 7.8 }); }
           (d.assocList || &#x27;&#x27;).split(/\n+/).filter(Boolean).slice(0, 7).forEach((ln, i) =&gt; {
-            drawBoxText(ln, 0.501, 0.815 - i * 0.0245, 0.380, 0.022, { size: 8 });
-            drawBoxText(&#x27;ACTIVE&#x27;, 0.918, 0.815 - i * 0.0245, 0.055, 0.022, { size: 7.5 });
+            drawBoxText(ln, 0.499, 0.8151 - i * 0.0245, 0.380, 0.0229, { singleLine: true, size: 7.8 });
+            drawBoxText(&#x27;ACTIVE&#x27;, 0.918, 0.8151 - i * 0.0245, 0.055, 0.0229, { singleLine: true, align: &#x27;center&#x27;, size: 7.5 });
           });
 
         } else if (rec.docType === &#x27;EASE&#x27;) {
-          drawBoxText(rec.number, 0.264, 0.896, 0.239, 0.014, { bold: true, size: 9 });
-          drawBoxText(d.prevNo || &#x27;N/A&#x27;, 0.737, 0.896, 0.239, 0.014, { size: 9 });
-          drawBoxText(&#x27;EPC WORKS FOR RSGP AT RSHT 2 FOR H&amp;G/1005312&#x27;, 0.025, 0.855, 0.476, 0.014, { size: 8.5 });
-          drawBoxText(rec.startDate, 0.502, 0.855, 0.235, 0.014, { size: 8.5 });
-          drawBoxText(rec.dueDate, 0.739, 0.855, 0.235, 0.014, { size: 8.5 });
-          drawBoxText(d.location, 0.168, 0.813, 0.333, 0.028, { size: 8 });
-          drawBoxText(d.msNo, 0.737, 0.814, 0.239, 0.014, { size: 8 });
-          drawBoxText(d.drawingNo, 0.737, 0.800, 0.239, 0.014, { size: 8 });
-          drawBoxText(d.fraNo, 0.737, 0.786, 0.239, 0.014, { size: 8 });
-          drawBoxText(d.description, 0.028, 0.717, 0.473, 0.028, { size: 8 });
-          drawBoxText(rec.company, 0.737, 0.730, 0.239, 0.014, { bold: true, size: 8.5 });
-          drawBoxText(d.workers, 0.737, 0.718, 0.239, 0.014, { size: 8.5 });
-          drawBoxText(d.tools, 0.260, 0.630, 0.238, 0.068, { size: 8 });
+          drawBoxText(rec.number, 0.2636, 0.8968, 0.2388, 0.0131, { singleLine: true, align: &#x27;center&#x27;, size: 8.8, color: inkRed });
+          drawBoxText(d.prevNo || &#x27;N/A&#x27;, 0.7371, 0.8959, 0.2388, 0.0131, { singleLine: true, align: &#x27;center&#x27;, size: 8.8 });
+          drawBoxText(&#x27;EPC WORKS FOR RSGP AT RSHT 2 FOR H&amp;G/1005312&#x27;, 0.0255, 0.8545, 0.4756, 0.0131, { singleLine: true, size: 8.2 });
+          drawBoxText(rec.startDate, 0.5003, 0.8545, 0.2388, 0.0131, { singleLine: true, align: &#x27;center&#x27;, size: 8.2 });
+          drawBoxText(rec.dueDate, 0.7371, 0.8545, 0.2388, 0.0131, { singleLine: true, align: &#x27;center&#x27;, size: 8.2 });
+          drawBoxText(d.location, 0.1679, 0.8126, 0.3331, 0.0282, { valign: &#x27;middle&#x27;, size: 8.0 });
+          drawBoxText(d.msNo, 0.7371, 0.8141, 0.2388, 0.0131, { singleLine: true, size: 7.8 });
+          drawBoxText(d.drawingNo, 0.7371, 0.8000, 0.2388, 0.0131, { singleLine: true, size: 7.8 });
+          drawBoxText(d.fraNo, 0.7371, 0.7860, 0.2388, 0.0131, { singleLine: true, size: 7.8 });
+          drawBoxText(d.description, 0.028, 0.717, 0.473, 0.028, { size: 7.8 });
+          drawBoxText(rec.company, 0.7371, 0.730, 0.2388, 0.014, { singleLine: true, align: &#x27;center&#x27;, size: 8.2 });
+          drawBoxText(d.workers, 0.7371, 0.718, 0.2388, 0.014, { singleLine: true, align: &#x27;center&#x27;, size: 8.2 });
+          drawBoxText(d.tools, 0.260, 0.630, 0.238, 0.068, { size: 7.8 });
           (d.assocList || &#x27;&#x27;).split(/\n+/).filter(Boolean).slice(0, 6).forEach((ln, i) =&gt; {
-            drawBoxText(ln, 0.501, 0.677 - i * 0.014, 0.320, 0.013, { size: 8 });
-            drawBoxText(&#x27;ACTIVE&#x27;, 0.913, 0.677 - i * 0.014, 0.060, 0.013, { size: 7.5 });
+            drawBoxText(ln, 0.501, 0.677 - i * 0.014, 0.320, 0.013, { singleLine: true, size: 7.8 });
+            drawBoxText(&#x27;ACTIVE&#x27;, 0.913, 0.677 - i * 0.014, 0.060, 0.013, { singleLine: true, align: &#x27;center&#x27;, size: 7.5 });
           });
 
         } else if (rec.docType === &#x27;CSE&#x27;) {
-          drawBoxText(rec.number, 0.262, 0.896, 0.238, 0.014, { bold: true, size: 9 });
-          drawBoxText(d.prevNo || &#x27;N/A&#x27;, 0.736, 0.896, 0.238, 0.014, { size: 9 });
-          drawBoxText(d.vessel || d.location, 0.153, 0.841, 0.347, 0.030, { size: 8.5 });
-          drawBoxText(d.location, 0.153, 0.811, 0.347, 0.030, { size: 8 });
-          drawBoxText(d.description, 0.153, 0.744, 0.347, 0.066, { size: 8 });
-          (d.assocList || &#x27;&#x27;).split(/\n+/).filter(Boolean).slice(0, 6).forEach((ln, i) =&gt; {
-            drawBoxText(ln, 0.501, 0.842 - i * 0.015, 0.330, 0.014, { size: 8 });
-            drawBoxText(&#x27;ACTIVE&#x27;, 0.922, 0.842 - i * 0.015, 0.050, 0.014, { size: 7.5 });
-          });
+          drawBoxText(rec.number, 0.2622, 0.8975, 0.2382, 0.0125, { singleLine: true, align: &#x27;center&#x27;, size: 8.8, color: inkRed });
+          drawBoxText(d.prevNo || &#x27;N/A&#x27;, 0.7364, 0.8972, 0.2382, 0.0125, { singleLine: true, align: &#x27;center&#x27;, size: 8.8 });
+          drawBoxText(d.vessel || d.location, 0.1535, 0.8410, 0.3470, 0.0300, { valign: &#x27;middle&#x27;, size: 8.2 });
+          drawBoxText(d.description, 0.1535, 0.7439, 0.3470, 0.0950, { size: 7.8 });
+          drawBoxText(d.assocList, 0.5010, 0.7507, 0.3304, 0.1084, { size: 7.8 });
+          const assocCount = (d.assocList || &#x27;&#x27;).split(/\n+/).filter(Boolean).length;
+          if (assocCount) drawBoxText(Array(assocCount).fill(&#x27;ACTIVE&#x27;).join(&#x27;\n&#x27;), 0.9222, 0.7507, 0.0503, 0.1084, { align: &#x27;center&#x27;, size: 7.5 });
 
         } else if (rec.docType === &#x27;ATR&#x27;) {
-          drawBoxText(rec.number, 0.091, 0.894, 0.210, 0.015, { bold: true, size: 9 });
-          drawBoxText(d.location, 0.208, 0.830, 0.289, 0.029, { size: 8.5 });
-          drawBoxText(&#x27;N/A&#x27;, 0.679, 0.830, 0.289, 0.029, { size: 8.5 });
-          const lines = (d.assocList || &#x27;&#x27;).split(/\n+/).filter(Boolean);
-          lines.slice(0, 4).forEach((ln, i) =&gt; drawBoxText(ln, 0.207, 0.802 - i * 0.014, 0.290, 0.014, { size: 8 }));
-          lines.slice(4, 8).forEach((ln, i) =&gt; drawBoxText(ln, 0.679, 0.802 - i * 0.014, 0.290, 0.014, { size: 8 }));
-          const gasY = { Oxygen: 0.721, Hydrocarbon: 0.708, H2S: 0.695, CO: 0.681, SO2: 0.667, Ammonia: 0.654 };
-          (d.gases || []).forEach(g =&gt; { if (gasY[g]) drawTick(0.646, gasY[g]); });
+          drawBoxText(rec.number, 0.0915, 0.8945, 0.2100, 0.0149, { singleLine: true, align: &#x27;center&#x27;, size: 8.8, color: inkRed });
+          drawBoxText(d.location, 0.2078, 0.8298, 0.2891, 0.0286, { valign: &#x27;middle&#x27;, size: 8.2 });
+          drawBoxText(&#x27;N/A&#x27;, 0.6792, 0.8298, 0.2891, 0.0286, { singleLine: true, align: &#x27;center&#x27;, size: 8.2 });
+          const assoc = (d.assocList || &#x27;&#x27;).split(/\n+/).filter(Boolean);
+          if (assoc[0]) drawBoxText(assoc[0], 0.2075, 0.8020, 0.2898, 0.0149, { singleLine: true, size: 7.8 });
+          if (assoc[1]) drawBoxText(assoc[1], 0.6789, 0.8020, 0.2898, 0.0149, { singleLine: true, size: 7.8 });
+          if (assoc[2]) drawBoxText(assoc[2], 0.2075, 0.7884, 0.2898, 0.0149, { singleLine: true, size: 7.8 });
+          if (assoc[3]) drawBoxText(assoc[3], 0.6789, 0.7884, 0.2898, 0.0149, { singleLine: true, size: 7.8 });
+          const gasMap = { &#x27;O2&#x27;: [0.3543, 0.7216], &#x27;LEL&#x27;: [0.3543, 0.7070], &#x27;H2S&#x27;: [0.3543, 0.6924], &#x27;CO&#x27;: [0.3543, 0.6778], &#x27;SO2&#x27;: [0.3543, 0.6632] };
+          (d.gases || [&#x27;O2&#x27;,&#x27;LEL&#x27;,&#x27;H2S&#x27;,&#x27;CO&#x27;]).forEach(g =&gt; { if (gasMap[g]) drawTick(gasMap[g][0], gasMap[g][1], 0.0161, 0.0114); });
 
         } else if (rec.docType === &#x27;IRC&#x27;) {
-          drawBoxText(rec.number, 0.264, 0.896, 0.237, 0.014, { bold: true, size: 9 });
-          drawBoxText(d.prevNo || &#x27;N/A&#x27;, 0.736, 0.896, 0.237, 0.014, { size: 9 });
-          drawBoxText(d.location, 0.193, 0.856, 0.306, 0.014, { size: 8.5 });
-          drawBoxText(d.description, 0.193, 0.806, 0.306, 0.036, { size: 8 });
-          drawBoxText(rec.startDate, 0.193, 0.791, 0.306, 0.014, { size: 8.5 });
-          drawBoxText(d.tools, 0.193, 0.751, 0.306, 0.040, { size: 8 });
-          drawBoxText(d.gamma || &#x27;Ir-192&#x27;, 0.239, 0.711, 0.311, 0.015, { bold: true, size: 8.5 });
-          drawBoxText(d.strength || &#x27;30 CURI&#x27;, 0.659, 0.695, 0.315, 0.025, { bold: true, size: 8.5 });
-          drawBoxText(rec.startDate, 0.239, 0.678, 0.311, 0.018, { size: 8.5 });
+          drawBoxText(rec.number, 0.2643, 0.8973, 0.2368, 0.0127, { singleLine: true, align: &#x27;center&#x27;, size: 8.8, color: inkRed });
+          drawBoxText(d.prevNo || &#x27;N/A&#x27;, 0.7365, 0.8973, 0.2368, 0.0127, { singleLine: true, align: &#x27;center&#x27;, size: 8.8 });
+          drawBoxText(d.location, 0.1934, 0.8560, 0.3056, 0.0136, { singleLine: true, size: 8.2 });
+          drawBoxText(d.description, 0.1934, 0.8425, 0.3056, 0.0136, { singleLine: true, size: 8.0 });
           (d.assocList || &#x27;&#x27;).split(/\n+/).filter(Boolean).slice(0, 6).forEach((ln, i) =&gt; {
-            drawBoxText(ln, 0.501, 0.843 - i * 0.014, 0.312, 0.014, { size: 8 });
+            drawBoxText(ln, 0.5010, 0.8428 - i * 0.0136, 0.3118, 0.0136, { singleLine: true, size: 7.8 });
+            drawBoxText(&#x27;ACTIVE&#x27;, 0.9160, 0.8426 - i * 0.0136, 0.0578, 0.0131, { singleLine: true, align: &#x27;center&#x27;, size: 7.5 });
           });
         }
 
-        const pdfBytes = await pdfDoc.save();
+        return await pdfDoc.save();
+      }
+
+      async function generateOfficialPdf(rec) {
+        if (!window.PDFLib) {
+          alert(&#x27;PDF library is still loading. Please try again in a second.&#x27;);
+          return;
+        }
+        const pdfBytes = await buildOfficialPdfBytes(rec);
+        if (!pdfBytes) return;
         const blob = new Blob([pdfBytes], { type: &#x27;application/pdf&#x27; });
         const url = URL.createObjectURL(blob);
         const a = document.createElement(&#x27;a&#x27;);
@@ -10089,10 +10185,20 @@ function pruneOldDriveFiles() {
           else historyRecs.unshift(rec);
           lsSave(LS_HIST_KEY, historyRecs);
 
-          // Reservation stays RESERVED until the signed Permit/Certificate PDF copy is uploaded in Tab 1 (1. Upload).
-          if (typeof showToast === &#x27;function&#x27;) {
-            showToast(&#x27;PDF downloaded &amp; saved to History. Reservation remains RESERVED until the signed copy is uploaded in Tab 1.&#x27;, &#x27;info&#x27;);
+          // Update reservation status from RESERVED -&gt; ACTIVE with details
+          const rIdx = reservations.findIndex(r =&gt; normalizeDocNum(r.id) === normalizeDocNum(rec.number));
+          if (rIdx &gt;= 0) {
+            reservations[rIdx].status = &#x27;ACTIVE&#x27;;
+            reservations[rIdx].company = rec.company;
+            reservations[rIdx].note = (rec.data.location || rec.data.description || &#x27;Created&#x27;).slice(0, 60);
+          } else {
+            reservations.push({
+              id: rec.number, category: rec.kind === &#x27;PERMIT&#x27; ? &#x27;PTW&#x27; : (rec.docType === &#x27;CSE&#x27; ? &#x27;CSC&#x27; : rec.docType),
+              monthKey: rec.monthKey, status: &#x27;ACTIVE&#x27;, company: rec.company,
+              note: (rec.data.location || rec.data.description || &#x27;Created&#x27;).slice(0, 60)
+            });
           }
+          lsSave(LS_RES_KEY, reservations);
 
           editingUid = rec.uid;
           renderMonthTabs();
