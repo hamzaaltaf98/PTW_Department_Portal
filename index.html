@@ -326,36 +326,47 @@
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <div class="p-6 space-y-3 text-xs">
-        <div class="p-3.5 rounded-xl bg-[#F4F7FB] border border-slate-200 flex items-center justify-between gap-3">
-          <div>
-            <div class="font-bold text-[#163664]">1. Permit Details Consolidator</div>
-            <div class="text-slate-500 mt-0.5">Drive Vault: Permit_Details_30Day_Archive &bull; Email-gated user sync</div>
+      <div class="p-5 sm:p-6 space-y-3.5 text-xs max-h-[80vh] overflow-y-auto custom-scroll">
+        <div class="p-3 rounded-xl bg-blue-50/80 border border-blue-200 text-[#163664] text-[11px] leading-relaxed">
+          <strong>Cross-Device Sync Setup:</strong> Paste your Google Apps Script <code class="px-1 py-0.5 rounded bg-white">/exec</code> URLs below and click <strong>Save &amp; Sync All 3 Tabs</strong>. Then click <strong>Copy One-Click Sync Link</strong> and open it on your phone or colleague's PC so every device connects automatically.
+        </div>
+
+        <div class="p-3 rounded-xl bg-[#F4F7FB] border border-slate-200 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="deptUrlPermit" class="font-bold text-[#163664]">1. Permit Details Consolidator (/exec URL)</label>
+            <span id="deptStatusPermit" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Not Set</span>
           </div>
-          <button type="button" data-open-setup="permit" class="px-3 py-1.5 rounded-lg font-bold text-white bg-[#163664] hover:bg-[#0F2647] shrink-0">
-            Configure
+          <input id="deptUrlPermit" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-[11px]" />
+        </div>
+
+        <div class="p-3 rounded-xl bg-[#F4F7FB] border border-slate-200 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="deptUrlCoordinator" class="font-bold text-[#163664]">2. PTW &amp; Certificate Coordinator + Reservations (/exec URL)</label>
+            <span id="deptStatusCoordinator" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Not Set</span>
+          </div>
+          <input id="deptUrlCoordinator" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-[11px]" />
+        </div>
+
+        <div class="p-3 rounded-xl bg-[#F4F7FB] border border-slate-200 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="deptUrlSignatory" class="font-bold text-[#163664]">3. Signatory Form Portal (/exec URL)</label>
+            <span id="deptStatusSignatory" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Not Set</span>
+          </div>
+          <input id="deptUrlSignatory" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-[11px]" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button id="btnSaveAndSyncAll" type="button" class="flex-1 min-w-[160px] py-2.5 px-4 rounded-xl font-extrabold text-white bg-[#E60012] hover:bg-[#C4000F] shadow-xs inline-flex items-center justify-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Save &amp; Sync All 3 Tabs</span>
+          </button>
+          <button id="btnCopyDeviceSyncLink" type="button" class="py-2.5 px-4 rounded-xl font-bold text-[#163664] bg-[#EEF3F9] hover:bg-[#E1EAF5] border border-[#163664]/20 inline-flex items-center justify-center gap-1.5">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+            <span>Copy One-Click Sync Link</span>
           </button>
         </div>
-        <div class="p-3.5 rounded-xl bg-[#F4F7FB] border border-slate-200 flex items-center justify-between gap-3">
-          <div>
-            <div class="font-bold text-[#163664]">2. PTW &amp; Certificate Coordinator</div>
-            <div class="text-slate-500 mt-0.5">Drive Vault: Greenfield PTW Coordinator Vault &bull; Trackers &amp; PDFs</div>
-          </div>
-          <button type="button" data-open-setup="coordinator" class="px-3 py-1.5 rounded-lg font-bold text-white bg-[#163664] hover:bg-[#0F2647] shrink-0">
-            Configure
-          </button>
-        </div>
-        <div class="p-3.5 rounded-xl bg-[#F4F7FB] border border-slate-200 flex items-center justify-between gap-3">
-          <div>
-            <div class="font-bold text-[#163664]">3. Signatory Form Portal</div>
-            <div class="text-slate-500 mt-0.5">Drive Vault: Greenfield Signatory Vault &bull; JP/PA/AA/PI Forms &amp; Register</div>
-          </div>
-          <button type="button" data-open-setup="signatory" class="px-3 py-1.5 rounded-lg font-bold text-white bg-[#163664] hover:bg-[#0F2647] shrink-0">
-            Configure
-          </button>
-        </div>
-        <div class="pt-2 text-[11px] text-slate-500 leading-relaxed">
-          <span class="font-bold text-[#E60012]">Tip for additional users:</span> Share the three Google Drive vault folders with each user as <strong>Editor</strong>, and add their Google email in <strong>Google Drive Login</strong> above so everyone works from the exact same portal link.
+        <div id="deptSyncLinkWrap" class="hidden pt-1">
+          <input id="deptSyncLinkBox" type="text" readonly class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 font-mono text-[10px] text-slate-700" />
         </div>
       </div>
     </div>
@@ -4034,7 +4045,7 @@ function pruneOldDriveFiles() {
         }
       } catch (e) {}
 
-      // Listen for parent PTW Department messages (active Google account, theme, sync trigger)
+      // Listen for parent PTW Department messages (active Google account, theme, sync trigger, viewport)
       window.addEventListener('message', function(ev) {
         var msg = ev.data || {};
         if (msg.type === 'PTW_THEME_SYNC') {
@@ -4046,22 +4057,21 @@ function pruneOldDriveFiles() {
           if (btn) btn.click();
         }
         if (msg.type === 'PTW_OPEN_SETUP') {
-          var sbtn = document.getElementById('btnOpenSetup');
+          var sbtn = document.getElementById('btnOpenSetup') || document.getElementById('btnSyncSettings') || document.getElementById('btnOpenSetupFromSync');
           if (sbtn) sbtn.click();
         }
         if (msg.type === 'PTW_USER_SYNC' && msg.user) {
           try {
-            // Update active user label if present (App 1)
             var lbl = document.getElementById('activeUserLabel');
             var av = document.getElementById('activeUserAvatar');
             if (lbl) lbl.textContent = msg.user.name || msg.user.email || 'Signed In';
             if (av) av.textContent = (msg.user.name || msg.user.email || 'U').trim().charAt(0).toUpperCase();
+          } catch (e) {}
         }
-        if (msg && msg.type === 'PTW_VIEWPORT_SYNC') {
+        if (msg.type === 'PTW_VIEWPORT_SYNC') {
           document.documentElement.setAttribute('data-device', msg.device || 'desktop');
           document.documentElement.setAttribute('data-orientation', msg.orientation || 'landscape');
           document.documentElement.setAttribute('data-compact-landscape', msg.compactLandscape ? 'true' : 'false');
-          } catch (e) {}
         }
       });
     })();
@@ -4898,6 +4908,10 @@ function pruneOldDriveFiles() {
           </button>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
+          <button id="resBtnCloudSync" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#163664] hover:bg-[#0F2647] text-white inline-flex items-center gap-1.5 shadow-xs" title="Sync reservations across PC &amp; Mobile via Google Drive">
+            <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+            <span id="resCloudSyncLabel">Sync Devices</span>
+          </button>
           <label class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-[#163664] inline-flex items-center gap-1.5 cursor-pointer">
             <i data-lucide="upload" class="w-3.5 h-3.5"></i>
             <span>Import Excel (.xlsx)</span>
@@ -7048,7 +7062,8 @@ function pruneOldDriveFiles() {
             settings: {
               populatedOnly: document.getElementById('chkPopulatedOnly').checked,
               maxFiles: document.getElementById('inputMaxFiles').value,
-              maxMB: document.getElementById('inputMaxMB').value
+              maxMB: document.getElementById('inputMaxMB').value,
+              reservationsData: window.ptwGetReservationsCloudState ? window.ptwGetReservationsCloudState() : null
             }
           })
         });
@@ -7112,6 +7127,9 @@ function pruneOldDriveFiles() {
             vaultBatches.forEach(b => map.set(b.id, b));
             json.data.batches.forEach(b => map.set(b.id, b));
             vaultBatches = Array.from(map.values()).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+          }
+          if (json.data && json.data.settings && json.data.settings.reservationsData && window.ptwApplyReservationsCloudState) {
+            try { window.ptwApplyReservationsCloudState(json.data.settings.reservationsData); } catch (e) {}
           }
           persistLocalState(true);
           renderVaultHistory();
@@ -7849,6 +7867,7 @@ function pruneOldDriveFiles() {
       const LS_RES_KEY = 'wison_ptw_reservations_clean_v1';
       const LS_MONTHS_KEY = 'wison_ptw_res_months_v1';
       const LS_MAXSEQ_KEY = 'wison_ptw_res_maxseq_v1';
+      const LS_UPDATED_KEY = 'wison_ptw_res_updated_v1';
       const MONTH_NAMES = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 
       const CAT_TABS = [
@@ -7893,9 +7912,74 @@ function pruneOldDriveFiles() {
       function lsLoad(k, def) {
         try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : def; } catch (e) { return def; }
       }
+      let resSyncTimer = null;
+      let suppressCloudPush = false;
+
       function lsSave(k, v) {
         try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+        if (!suppressCloudPush && (k === LS_RES_KEY || k === LS_MONTHS_KEY || k === LS_MAXSEQ_KEY)) {
+          try { localStorage.setItem(LS_UPDATED_KEY, String(Date.now())); } catch (e) {}
+          scheduleCloudPush();
+        }
       }
+
+      function setResSyncLabel(text) {
+        const el = document.getElementById('resCloudSyncLabel');
+        if (el) el.textContent = text;
+      }
+
+      function scheduleCloudPush() {
+        if (typeof driveScriptUrl === 'undefined' || !driveScriptUrl) {
+          setResSyncLabel('Connect Drive');
+          return;
+        }
+        setResSyncLabel('Syncing...');
+        clearTimeout(resSyncTimer);
+        resSyncTimer = setTimeout(async () => {
+          if (typeof pushIndexToDrive === 'function') {
+            await pushIndexToDrive();
+            setResSyncLabel('Synced');
+            setTimeout(() => setResSyncLabel('Sync Devices'), 2500);
+          }
+        }, 900);
+      }
+
+      window.ptwGetReservationsCloudState = function() {
+        return {
+          reservations,
+          savedMonths,
+          trackedMaxSeq,
+          updatedAt: Number(localStorage.getItem(LS_UPDATED_KEY) || 0)
+        };
+      };
+
+      window.ptwApplyReservationsCloudState = function(cloud) {
+        if (!cloud || !Array.isArray(cloud.reservations)) return;
+        const localTs = Number(localStorage.getItem(LS_UPDATED_KEY) || 0);
+        const cloudTs = Number(cloud.updatedAt || 0);
+        // Apply cloud if cloud is newer, OR if local has never been modified (localTs === 0)
+        if (cloudTs > localTs || localTs === 0) {
+          suppressCloudPush = true;
+          reservations = cloud.reservations;
+          if (Array.isArray(cloud.savedMonths) && cloud.savedMonths.length) savedMonths = cloud.savedMonths;
+          if (cloud.trackedMaxSeq && typeof cloud.trackedMaxSeq === 'object') trackedMaxSeq = cloud.trackedMaxSeq;
+          lsSave(LS_RES_KEY, reservations);
+          lsSave(LS_MONTHS_KEY, savedMonths);
+          lsSave(LS_MAXSEQ_KEY, trackedMaxSeq);
+          try { localStorage.setItem(LS_UPDATED_KEY, String(cloudTs || Date.now())); } catch (e) {}
+          suppressCloudPush = false;
+          normalizeExistingRecords();
+          renderMonthTabs();
+          renderCategoryTabs();
+          renderPoolTable();
+          updateNextFreeUI(true);
+          setResSyncLabel('Synced');
+          setTimeout(() => setResSyncLabel('Sync Devices'), 2500);
+        } else if (localTs > cloudTs && typeof pushIndexToDrive === 'function') {
+          // Local device has newer changes -> push them up so other devices receive them!
+          scheduleCloudPush();
+        }
+      };
 
       let reservations = lsLoad(LS_RES_KEY, DEFAULT_RESERVATIONS.map(x => ({ ...x })));
       let savedMonths = lsLoad(LS_MONTHS_KEY, ['DEC-2026', 'NOV-2026']);
@@ -8380,6 +8464,29 @@ function pruneOldDriveFiles() {
 
         document.getElementById('resBtnExportExcel').addEventListener('click', exportReservationsExcel);
 
+        document.getElementById('resBtnCloudSync').addEventListener('click', async () => {
+          if (typeof driveScriptUrl === 'undefined' || !driveScriptUrl) {
+            if (typeof showToast === 'function') showToast('Paste your Google Apps Script URL in Settings (gear icon) once on this device to enable cross-device sync.', 'warning');
+            if (typeof openSetupModal === 'function') openSetupModal();
+            return;
+          }
+          setResSyncLabel('Syncing...');
+          if (typeof pullFromDrive === 'function') await pullFromDrive(false);
+          if (typeof pushIndexToDrive === 'function') await pushIndexToDrive();
+          setResSyncLabel('Synced');
+          setTimeout(() => setResSyncLabel('Sync Devices'), 2500);
+        });
+
+        // Auto-pull latest reservations from Drive when switching to Tab 6
+        ['navMaker', 'mNavMaker'].forEach(id => {
+          const b = document.getElementById(id);
+          if (b) b.addEventListener('click', () => {
+            if (typeof driveScriptUrl !== 'undefined' && driveScriptUrl && typeof pullFromDrive === 'function') {
+              pullFromDrive(true);
+            }
+          });
+        });
+
         document.getElementById('resImportXlsx').addEventListener('change', async (e) => {
           const file = e.target.files && e.target.files[0];
           if (!file || !window.ExcelJS) return;
@@ -8454,7 +8561,7 @@ function pruneOldDriveFiles() {
         }
       } catch (e) {}
 
-      // Listen for parent PTW Department messages (active Google account, theme, sync trigger)
+      // Listen for parent PTW Department messages (active Google account, theme, sync trigger, viewport)
       window.addEventListener('message', function(ev) {
         var msg = ev.data || {};
         if (msg.type === 'PTW_THEME_SYNC') {
@@ -8466,22 +8573,21 @@ function pruneOldDriveFiles() {
           if (btn) btn.click();
         }
         if (msg.type === 'PTW_OPEN_SETUP') {
-          var sbtn = document.getElementById('btnOpenSetup');
+          var sbtn = document.getElementById('btnOpenSetup') || document.getElementById('btnSyncSettings') || document.getElementById('btnOpenSetupFromSync');
           if (sbtn) sbtn.click();
         }
         if (msg.type === 'PTW_USER_SYNC' && msg.user) {
           try {
-            // Update active user label if present (App 1)
             var lbl = document.getElementById('activeUserLabel');
             var av = document.getElementById('activeUserAvatar');
             if (lbl) lbl.textContent = msg.user.name || msg.user.email || 'Signed In';
             if (av) av.textContent = (msg.user.name || msg.user.email || 'U').trim().charAt(0).toUpperCase();
+          } catch (e) {}
         }
-        if (msg && msg.type === 'PTW_VIEWPORT_SYNC') {
+        if (msg.type === 'PTW_VIEWPORT_SYNC') {
           document.documentElement.setAttribute('data-device', msg.device || 'desktop');
           document.documentElement.setAttribute('data-orientation', msg.orientation || 'landscape');
           document.documentElement.setAttribute('data-compact-landscape', msg.compactLandscape ? 'true' : 'false');
-          } catch (e) {}
         }
       });
     })();
@@ -11590,7 +11696,7 @@ function pruneOldDriveFiles() {
         }
       } catch (e) {}
 
-      // Listen for parent PTW Department messages (active Google account, theme, sync trigger)
+      // Listen for parent PTW Department messages (active Google account, theme, sync trigger, viewport)
       window.addEventListener('message', function(ev) {
         var msg = ev.data || {};
         if (msg.type === 'PTW_THEME_SYNC') {
@@ -11602,22 +11708,21 @@ function pruneOldDriveFiles() {
           if (btn) btn.click();
         }
         if (msg.type === 'PTW_OPEN_SETUP') {
-          var sbtn = document.getElementById('btnOpenSetup');
+          var sbtn = document.getElementById('btnOpenSetup') || document.getElementById('btnSyncSettings') || document.getElementById('btnOpenSetupFromSync');
           if (sbtn) sbtn.click();
         }
         if (msg.type === 'PTW_USER_SYNC' && msg.user) {
           try {
-            // Update active user label if present (App 1)
             var lbl = document.getElementById('activeUserLabel');
             var av = document.getElementById('activeUserAvatar');
             if (lbl) lbl.textContent = msg.user.name || msg.user.email || 'Signed In';
             if (av) av.textContent = (msg.user.name || msg.user.email || 'U').trim().charAt(0).toUpperCase();
+          } catch (e) {}
         }
-        if (msg && msg.type === 'PTW_VIEWPORT_SYNC') {
+        if (msg.type === 'PTW_VIEWPORT_SYNC') {
           document.documentElement.setAttribute('data-device', msg.device || 'desktop');
           document.documentElement.setAttribute('data-orientation', msg.orientation || 'landscape');
           document.documentElement.setAttribute('data-compact-landscape', msg.compactLandscape ? 'true' : 'false');
-          } catch (e) {}
         }
       });
     })();
@@ -11851,10 +11956,116 @@ function pruneOldDriveFiles() {
         } catch (e) {}
       });
 
+      function readChildSyncUrls() {
+        let u1 = '';
+        try {
+          const c1 = JSON.parse(localStorage.getItem('permit_consolidator_config_v1') || '{}');
+          if (c1 && c1.syncUrl) u1 = c1.syncUrl;
+        } catch (e) {}
+        let u2 = '', u3 = '';
+        try {
+          u2 = localStorage.getItem('greenfield_ptw_script_url_v3') || '';
+          u3 = localStorage.getItem('greenfield_wms_script_url_v3') || '';
+        } catch (e) {}
+        return { u1, u2, u3 };
+      }
+
+      function writeChildSyncUrls(u1, u2, u3) {
+        try {
+          const c1 = JSON.parse(localStorage.getItem('permit_consolidator_config_v1') || '{}');
+          c1.syncUrl = u1 || '';
+          localStorage.setItem('permit_consolidator_config_v1', JSON.stringify(c1));
+        } catch (e) {}
+        try {
+          localStorage.setItem('greenfield_ptw_script_url_v3', u2 || '');
+          localStorage.setItem('greenfield_wms_script_url_v3', u3 || '');
+        } catch (e) {}
+      }
+
+      function refreshDeptSyncUI() {
+        const { u1, u2, u3 } = readChildSyncUrls();
+        const i1 = document.getElementById('deptUrlPermit');
+        const i2 = document.getElementById('deptUrlCoordinator');
+        const i3 = document.getElementById('deptUrlSignatory');
+        if (i1) i1.value = u1;
+        if (i2) i2.value = u2;
+        if (i3) i3.value = u3;
+        [['deptStatusPermit', u1], ['deptStatusCoordinator', u2], ['deptStatusSignatory', u3]].forEach(([id, val]) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const ok = val && val.startsWith('https://');
+          el.textContent = ok ? 'Connected' : 'Not Set';
+          el.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full ' + (ok ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800');
+        });
+        const count = [u1, u2, u3].filter(v => v && v.startsWith('https://')).length;
+        const dot = document.getElementById('deptDriveDot');
+        const st = document.getElementById('deptDriveStatus');
+        if (dot && st) {
+          dot.className = 'w-2 h-2 rounded-full ' + (count === 3 ? 'bg-emerald-500' : (count > 0 ? 'bg-sky-500' : 'bg-amber-400'));
+          st.textContent = count > 0 ? `Drive (${count}/3)` : 'Setup Sync';
+        }
+      }
+
+      function importSyncFromUrlHash() {
+        try {
+          const hash = window.location.hash || '';
+          const m = hash.match(/ptwSync=([^&]+)/);
+          if (!m) return;
+          const json = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
+          if (json.u1 || json.u2 || json.u3) {
+            writeChildSyncUrls(json.u1 || '', json.u2 || '', json.u3 || '');
+          }
+          if (Array.isArray(json.accounts) && json.accounts.length) {
+            accounts = json.accounts;
+            safeSet(STORAGE_ACCOUNTS_KEY, accounts);
+            renderAccountsList();
+          }
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          showToast('All Drive Sync settings imported to this device!');
+        } catch (e) {}
+      }
+
       // Department Settings Modal
       document.getElementById('btnOpenDeptSettings').addEventListener('click', () => {
+        refreshDeptSyncUI();
         settingsModal.classList.remove('hidden');
         if (window.lucide) lucide.createIcons();
+      });
+
+      document.getElementById('btnSaveAndSyncAll').addEventListener('click', () => {
+        const u1 = (document.getElementById('deptUrlPermit').value || '').trim();
+        const u2 = (document.getElementById('deptUrlCoordinator').value || '').trim();
+        const u3 = (document.getElementById('deptUrlSignatory').value || '').trim();
+        writeChildSyncUrls(u1, u2, u3);
+        refreshDeptSyncUI();
+        Object.keys(loadedFrames).forEach(k => {
+          if (loadedFrames[k] && frames[k]) {
+            loadedFrames[k] = false;
+            ensureFrameLoaded(k);
+          }
+        });
+        settingsModal.classList.add('hidden');
+        showToast('Saved Drive URLs & syncing all 3 tabs!');
+      });
+
+      document.getElementById('btnCopyDeviceSyncLink').addEventListener('click', async () => {
+        const u1 = (document.getElementById('deptUrlPermit').value || '').trim();
+        const u2 = (document.getElementById('deptUrlCoordinator').value || '').trim();
+        const u3 = (document.getElementById('deptUrlSignatory').value || '').trim();
+        writeChildSyncUrls(u1, u2, u3);
+        refreshDeptSyncUI();
+        const payload = btoa(unescape(encodeURIComponent(JSON.stringify({ u1, u2, u3, accounts }))));
+        const base = window.location.href.split('#')[0];
+        const link = `${base}#ptwSync=${encodeURIComponent(payload)}`;
+        const wrap = document.getElementById('deptSyncLinkWrap');
+        const box = document.getElementById('deptSyncLinkBox');
+        if (wrap && box) { box.value = link; wrap.classList.remove('hidden'); box.select(); }
+        try {
+          await navigator.clipboard.writeText(link);
+          showToast('One-Click Sync Link copied! Open it on your phone or colleague PC.');
+        } catch (e) {
+          showToast('Sync link generated below — copy and open it on your other device.');
+        }
       });
       document.getElementById('btnCloseSettingsModal').addEventListener('click', () => {
         settingsModal.classList.add('hidden');
@@ -11919,6 +12130,8 @@ function pruneOldDriveFiles() {
 
       // Initialize safely after DOM is ready
       function initPortalShell() {
+        importSyncFromUrlHash();
+        refreshDeptSyncUI();
         detectAndApplyViewport();
         updateHeaderUserUI();
         switchTab(activeTab);
