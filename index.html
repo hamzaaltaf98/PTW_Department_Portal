@@ -8163,12 +8163,30 @@ function pruneOldDriveFiles() {
         tbody.querySelectorAll('[data-del-id]').forEach(btn => {
           btn.addEventListener('click', () => {
             const id = btn.getAttribute('data-del-id');
+            const target = reservations.find(x => x.id === id);
             reservations = reservations.filter(x => x.id !== id);
+            if (target) {
+              const delCat = normalizeCat(target.category);
+              const delMk = target.monthKey || 'DEC-2026';
+              const delSeq = extractSeq(target.id);
+              const mkKey = `${delMk}__${delCat}`;
+              // If trackedMaxSeq was holding this deleted seq, roll it back cleanly
+              if (trackedMaxSeq[mkKey] && delSeq >= trackedMaxSeq[mkKey]) {
+                let newMax = 0;
+                reservations.forEach(r => {
+                  if (normalizeCat(r.category) === delCat && (r.monthKey || 'DEC-2026') === delMk) {
+                    newMax = Math.max(newMax, extractSeq(r.id));
+                  }
+                });
+                trackedMaxSeq[mkKey] = newMax;
+                lsSave(LS_MAXSEQ_KEY, trackedMaxSeq);
+              }
+            }
             lsSave(LS_RES_KEY, reservations);
             renderMonthTabs();
             renderCategoryTabs();
             renderPoolTable();
-            updateNextFreeUI(false);
+            updateNextFreeUI(true);
           });
         });
       }
@@ -8244,8 +8262,6 @@ function pruneOldDriveFiles() {
             if (!reservations.some(r => normalizeNum(r.id) === normalizeNum(id))) {
               reservations.push(item);
             }
-            const mkKey = `${mk}__${cat}`;
-            trackedMaxSeq[mkKey] = Math.max(trackedMaxSeq[mkKey] || 0, seq);
             created.push(item);
           }
           lsSave(LS_RES_KEY, reservations);
@@ -8303,13 +8319,14 @@ function pruneOldDriveFiles() {
               const mk = detectMonthKey(idCell, activeMonth);
               ensureMonth(mk);
 
-              // Track highest sequence seen across ALL rows (even ACTIVE/USED) so Next Free is always accurate!
+              const isRes = vals.some(v => /reserved/i.test(v));
               const seq = extractSeq(idCell);
               const mkKey = `${mk}__${cat}`;
-              if (seq > (trackedMaxSeq[mkKey] || 0)) trackedMaxSeq[mkKey] = seq;
-
-              const isRes = vals.some(v => /reserved/i.test(v));
-              if (!isRes) return;
+              if (!isRes) {
+                // Only lock max seq for already-issued (non-reserved) rows; reserved rows live in reservations[] so deleting them rolls back Next Free!
+                if (seq > (trackedMaxSeq[mkKey] || 0)) trackedMaxSeq[mkKey] = seq;
+                return;
+              }
               const co = vals.find(v => /^WISON/i.test(v)) || 'WISON';
               const note = vals.find(v => /^Reserved by/i.test(v)) || `Reserved by ${co}`;
               if (!reservations.some(r => normalizeNum(r.id) === normalizeNum(idCell))) {
