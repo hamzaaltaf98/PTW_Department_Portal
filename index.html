@@ -4419,9 +4419,9 @@ function pruneOldDriveFiles() {
               </h2>
               <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                 <span>Batch Limit:</span>
-                <input id="inputMaxFiles" type="number" min="1" max="200" value="30" class="w-14 rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-950 px-2 py-0.5 text-center font-bold" />
+                <input id="inputMaxFiles" type="number" min="1" max="5000" value="1000" class="w-14 rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-950 px-2 py-0.5 text-center font-bold" />
                 <span>files /</span>
-                <input id="inputMaxMB" type="number" min="10" max="500" value="150" class="w-14 rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-950 px-2 py-0.5 text-center font-bold" />
+                <input id="inputMaxMB" type="number" min="10" max="10000" value="5000" class="w-14 rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-950 px-2 py-0.5 text-center font-bold" />
                 <span>MB</span>
               </div>
             </div>
@@ -5553,19 +5553,29 @@ function pruneOldDriveFiles() {
 
       // 3. Parse text with pdf.js fallback (with timeout + worker-free fallback for file:// / restricted networks)
       const hasAcroFields = Object.keys(formFields).length > 0;
-      if (window.pdfjsLib && !parseError) {
+      if (window.pdfjsLib) {
         const readWithPdfJs = async (disableWorker) => {
           const loadingTask = pdfjsLib.getDocument({ data: uint8.slice(), disableWorker });
           const pdf = await Promise.race([
             loadingTask.promise,
-            new Promise((_, rej) => setTimeout(() => rej(new Error('PDF text read timeout')), 6000))
+            new Promise((_, rej) => setTimeout(() => rej(new Error('PDF text read timeout')), 8000))
           ]);
           numPages = pdf.numPages;
           const pageTexts = [];
-          for (let p = 1; p <= Math.min(numPages, 3); p++) {
+          for (let p = 1; p <= Math.min(numPages, 4); p++) {
             const page = await pdf.getPage(p);
             const content = await page.getTextContent();
             pageTexts.push(content.items.map(it => it.str).join(' '));
+            try {
+              const annots = await page.getAnnotations();
+              for (const a of (annots || [])) {
+                const fv = a.fieldValue || a.buttonValue || '';
+                if (fv && typeof fv === 'string' && fv.trim()) {
+                  if (a.fieldName && !formFields[a.fieldName]) formFields[a.fieldName] = fv.trim();
+                  pageTexts.push(fv.trim());
+                }
+              }
+            } catch (ignore) {}
           }
           return pageTexts.join('\n');
         };
@@ -5691,22 +5701,36 @@ function pruneOldDriveFiles() {
           const mJp = fullText.match(/([A-Za-z.\s]+?)\s*\/\s*PA\s*[-–]\s*([A-Za-z.\s]+?)\s*\/\s*JP/i);
           if (mJp) jp = fmtPersonName(mJp[2]);
         }
-        // Extract linked certificate numbers from permit text
-        const certField = (formFields['文本17'] || '') + ' ' + (formFields['文本20'] || '') + ' ' + combinedText;
+        // Extract linked certificate numbers from ALL form fields + full permit text (flexible spacing/newlines/short forms)
+        const allFieldVals = Object.values(formFields).join(' ');
+        const rawCertBlob = (formFields['文本17'] || '') + ' ' + (formFields['文本20'] || '') + ' ' + allFieldVals + ' ' + combinedText;
+        const certField = rawCertBlob.replace(/[\r\n]+/g, ' ').replace(/\s*-\s*/g, '-');
+        const addLinked = (ct, rawDigits) => {
+          const n = parseInt(rawDigits, 10);
+          if (!n || isNaN(n)) return;
+          const cnum = String(n);
+          if (!linkedCerts.some(x => x.type === ct && x.num === cnum)) {
+            linkedCerts.push({ type: ct, num: cnum });
+          }
+        };
         for (const [ct, rx] of [
-          ['VEC', /26\d{2}-100[56]312-VEC-?0*(\d{2,6})/gi],
-          ['CSC', /26\d{2}-100[56]312-(?:CSC|CSE)-?0*(\d{1,6})/gi],
-          ['ATR', /26\d{2}-100[56]312-ATR-?0*(\d{1,6})/gi],
-          ['EXC', /26\d{2}-100[56]312-EXC-?0*(\d{1,6})/gi],
-          ['RCC', /26\d{2}-100[56]312-RCC-?0*(\d{1,6})/gi],
-          ['EASE', /26\d{2}-100[56]312-EASE-?0*(\d{1,6})/gi]
+          ['VEC',  /\d{4}-100[56]312-VEC-?0*(\d{1,6})/gi],
+          ['VEC',  /\bVEC\s*[-#:]?\s*0*(\d{2,6})\b/gi],
+          ['VEC',  /VEHICLE\s+ENTRY\s*[-#:]?\s*(?:\d{4}-100[56]312-VEC-?)?0*(\d{2,6})\b/gi],
+          ['CSC',  /\d{4}-100[56]312-(?:CSC|CSE)-?0*(\d{1,6})/gi],
+          ['CSC',  /\b(?:CSC|CSE)\s*[-#:]?\s*0*(\d{1,6})\b/gi],
+          ['ATR',  /\d{4}-100[56]312-ATR-?0*(\d{1,6})/gi],
+          ['ATR',  /\bATR\s*[-#:]?\s*0*(\d{1,6})\b/gi],
+          ['EXC',  /\d{4}-100[56]312-EXC-?0*(\d{1,6})/gi],
+          ['EXC',  /\bEXC\s*[-#:]?\s*0*(\d{1,6})\b/gi],
+          ['RCC',  /\d{4}-100[56]312-RCC-?0*(\d{1,6})/gi],
+          ['RCC',  /\bRCC\s*[-#:]?\s*0*(\d{1,6})\b/gi],
+          ['EASE', /\d{4}-100[56]312-EASE-?0*(\d{1,6})/gi],
+          ['EASE', /\bEASE\s*[-#:]?\s*0*(\d{1,6})\b/gi]
         ]) {
           let mm;
           while ((mm = rx.exec(certField)) !== null) {
-            const cnum = String(parseInt(mm[1], 10));
-            if (!linkedCerts.some(x => x.type === ct && x.num === cnum)) {
-              linkedCerts.push({ type: ct, num: cnum });
-            }
+            addLinked(ct, mm[1]);
           }
         }
       } else if (docType === 'VEC') {
@@ -5794,7 +5818,7 @@ function pruneOldDriveFiles() {
       let safetyStatus = 'PASS';
       if (!hasHeader || !hasEof || parseError) safetyStatus = 'CORRUPT';
       else if (highRiskTokens.length > 0) safetyStatus = 'SUSPICIOUS';
-      else if (sizeMB > 5) safetyStatus = 'HEAVY';
+      // Heavy >5MB warning disabled per user request
 
       return {
         id: 'doc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
@@ -6032,11 +6056,9 @@ function pruneOldDriveFiles() {
 
         // Integrity & File Size Checks
         if (doc.safetyStatus === 'CORRUPT') {
-          warnings.push({ severity: 'error', docId: doc.id, title: `Corrupt / Unreadable PDF: ${doc.fileName}`, detail: doc.parseError || 'PDF header/EOF structure failed verification. Do not embed in Excel.' });
+          warnings.push({ severity: 'warning', docId: doc.id, title: `Corrupt / Damaged PDF Structure: ${doc.fileName}`, detail: (doc.parseError || 'PDF header/EOF warning') + ' — Details were still extracted; please review.' });
         } else if (doc.safetyStatus === 'SUSPICIOUS') {
           warnings.push({ severity: 'error', docId: doc.id, title: `Suspicious Active Content in ${doc.fileName}`, detail: `Detected potentially risky PDF tags: ${doc.highRiskTokens.join(', ')}. Scan with antivirus before use.` });
-        } else if (doc.safetyStatus === 'HEAVY') {
-          warnings.push({ severity: 'warning', docId: doc.id, title: `Heavy PDF (${doc.sizeMB} MB): ${doc.fileName}`, detail: 'Files > 5 MB embedded directly into Excel can trigger Excel Repair Mode. Consider compressing before embedding.' });
         }
       });
 
@@ -6113,7 +6135,7 @@ function pruneOldDriveFiles() {
     // =========================================================================
     // Recursively unpacks a ZIP (including nested subfolders AND nested .zip files inside a .zip!)
     async function unpackZipRecursively(zipData, zipName, outPdfTasks, statsObj, depth = 0) {
-      if (depth > 4) return;
+      if (depth > 8) return;
       const zip = await JSZip.loadAsync(zipData);
       const entries = Object.entries(zip.files);
       for (const [relPath, entry] of entries) {
@@ -6171,14 +6193,10 @@ function pruneOldDriveFiles() {
       let processedIdx = 0;
 
       while (pendingQueue.length > 0) {
-        const task = pendingQueue[0];
-        // Allow at least 1 file in a fresh wave even if a single PDF exceeds maxBytes
-        if (waveCount > 0 && (waveCount >= maxFiles || (waveBytes + task.uint8.byteLength) > maxBytes)) {
-          hitLimit = true;
-          wavePaused = true;
-          break;
+        const task = pendingQueue.shift();
+        if (processedIdx > 0 && processedIdx % 4 === 0) {
+          await new Promise(r => setTimeout(r, 0));
         }
-        pendingQueue.shift();
         processedIdx++;
         progressEl.textContent = `Scanning ${processedIdx}/${totalToScan}: ${task.name}...`;
 
@@ -6300,7 +6318,7 @@ function pruneOldDriveFiles() {
       document.getElementById('waveSizeText').textContent = `${mbUsed.toFixed(1)} / ${maxMB} MB`;
       document.getElementById('waveFilesBar').style.width = `${Math.min(100, (waveCount / maxFiles) * 100)}%`;
       document.getElementById('waveSizeBar').style.width = `${Math.min(100, (mbUsed / maxMB) * 100)}%`;
-      if (waveCount >= maxFiles || mbUsed >= maxMB) wavePaused = true;
+      wavePaused = false;
 
       const banner = document.getElementById('limitPauseBanner');
       const titleEl = document.getElementById('limitPauseTitle');
@@ -6835,7 +6853,7 @@ function pruneOldDriveFiles() {
         showToast('No local PDF blobs found for these items (re-upload or pull from Google Drive).', 'error');
         return;
       }
-      const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+      const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
       triggerBrowserDownload(zipBlob, zipName);
       showToast(`Downloaded ${zipName} (${added} file${added > 1 ? 's' : ''})`, 'success');
     }
