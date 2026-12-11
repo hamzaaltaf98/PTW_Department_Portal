@@ -4808,7 +4808,7 @@ function pruneOldDriveFiles() {
     <!-- TAB 6: PERMIT & CERTIFICATE RESERVATIONS TRACKER                    -->
     <!-- =================================================================== -->
     <section id="viewMaker" class="hidden space-y-4">
-      <!-- Top Bar: Month Sub-Tabs + Actions -->
+      <!-- Top Bar: Month Sub-Tabs + Import / Export -->
       <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 card-elevated px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-1.5 flex-wrap">
           <span class="text-[11px] font-extrabold text-[#163664] uppercase tracking-wider mr-1 flex items-center gap-1">
@@ -4821,10 +4821,6 @@ function pruneOldDriveFiles() {
           </button>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
-          <button id="resBtnSyncTab1" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#163664] hover:bg-[#0F2647] text-white inline-flex items-center gap-1.5 shadow-xs" title="Match uploaded permits/certs from Tab 1 and clear used reservations">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            <span>Sync Tab 1 Uploads</span>
-          </button>
           <label class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-[#163664] inline-flex items-center gap-1.5 cursor-pointer">
             <i data-lucide="upload" class="w-3.5 h-3.5"></i>
             <span>Import Excel (.xlsx)</span>
@@ -4837,7 +4833,7 @@ function pruneOldDriveFiles() {
         </div>
       </div>
 
-      <!-- Main Grid: Left = Reserve New Quantity + WhatsApp Card | Right = Reservation Pool Table -->
+      <!-- Main Grid: Left = Reserve New Quantity + WhatsApp Card | Right = Tabbed Reservation Pool -->
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
         <!-- Left Panel -->
         <div class="xl:col-span-5 space-y-4">
@@ -4854,9 +4850,9 @@ function pruneOldDriveFiles() {
                 <div>
                   <label for="resType" class="block font-bold text-slate-700 mb-1">Permit / Certificate Type</label>
                   <select id="resType" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800">
-                    <option value="PTW">PTW (Permit — CWP/HWP/GWP)</option>
+                    <option value="PTW">PTW (Permits — CWP/HWP/GWP)</option>
                     <option value="VEC">VEC (Vehicle Entry)</option>
-                    <option value="CSC">CSC / CSE (Confined Space)</option>
+                    <option value="CSC">CSC (Confined Space)</option>
                     <option value="EXC">EXC (Excavation)</option>
                     <option value="RCC">RCC (Road Closure)</option>
                     <option value="ATR">ATR (Atmospheric Test)</option>
@@ -4880,6 +4876,18 @@ function pruneOldDriveFiles() {
                   </datalist>
                 </div>
               </div>
+
+              <!-- Latest Unreserved (Next Free) Banner -->
+              <div class="px-3 py-2 rounded-xl bg-[#E9F1FA] border border-[#163664]/20 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Latest Not-Reserved Number</div>
+                  <div id="resNextFreeDisplay" class="font-mono font-extrabold text-[#163664] text-xs">2612-1005312-000002156</div>
+                </div>
+                <button id="resBtnUseNextFree" type="button" class="px-2.5 py-1 rounded-lg bg-[#163664] hover:bg-[#0F2647] text-white text-[10px] font-bold whitespace-nowrap">
+                  Use Latest
+                </button>
+              </div>
+
               <div class="grid grid-cols-3 gap-2.5">
                 <div>
                   <label for="resYymm" class="block font-bold text-slate-700 mb-1">Month (YYMM)</label>
@@ -4925,7 +4933,7 @@ function pruneOldDriveFiles() {
           </div>
         </div>
 
-        <!-- Right Panel: Saved Reservations List -->
+        <!-- Right Panel: Separate Tabs for Permits & Each Certificate Type -->
         <div class="xl:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 card-elevated overflow-hidden flex flex-col">
           <div class="px-4 py-3 bg-[#163664] text-white flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5">
@@ -4933,35 +4941,27 @@ function pruneOldDriveFiles() {
               <span id="resPoolHeading">Permit &amp; Certificate Reservations — DEC-2026</span>
             </h3>
             <div class="flex items-center gap-2 flex-wrap">
-              <select id="resFilterCat" class="px-2 py-1 rounded-lg bg-white/15 text-white text-[11px] font-bold border border-white/20">
-                <option value="ALL" class="text-slate-900">All Types</option>
-                <option value="PTW" class="text-slate-900">Permits (PTW)</option>
-                <option value="VEC" class="text-slate-900">VEC</option>
-                <option value="CSC" class="text-slate-900">CSC / CSE</option>
-                <option value="EXC" class="text-slate-900">EXC</option>
-                <option value="RCC" class="text-slate-900">RCC</option>
-                <option value="ATR" class="text-slate-900">ATR</option>
-                <option value="EASE" class="text-slate-900">EASE</option>
-                <option value="IRC" class="text-slate-900">IRC</option>
-              </select>
               <select id="resFilterStatus" class="px-2 py-1 rounded-lg bg-white/15 text-white text-[11px] font-bold border border-white/20">
                 <option value="ALL" class="text-slate-900">All Status</option>
                 <option value="RESERVED" class="text-slate-900">Reserved Only</option>
                 <option value="USED" class="text-slate-900">Used / Active</option>
               </select>
-              <input id="resSearchBox" type="text" placeholder="Search # or company..." class="px-2.5 py-1 rounded-lg bg-white text-slate-900 text-[11px] w-36" />
+              <input id="resSearchBox" type="text" placeholder="Search # or company..." class="px-2.5 py-1 rounded-lg bg-white text-slate-900 text-[11px] w-40" />
             </div>
           </div>
 
-          <!-- Sync Status Strip -->
-          <div id="resSyncStatusStrip" class="px-4 py-2 bg-slate-50 border-b border-slate-200 text-[11px] text-slate-600 flex items-center justify-between gap-2">
-            <span>Tip: Click any Company name to reassign an unused reservation (e.g. <strong>WISON/DF</strong> → any subcontractor or <strong>WISON</strong>).</span>
+          <!-- Separate Category Sub-Tabs Bar (Permits + Each Certificate Type) -->
+          <div class="px-3 py-2 bg-slate-100 border-b border-slate-200 flex items-center gap-1.5 flex-wrap" id="resCatTabsWrap"></div>
+
+          <!-- Info & Count Strip -->
+          <div class="px-4 py-2 bg-slate-50 border-b border-slate-200 text-[11px] text-slate-600 flex items-center justify-between gap-2">
+            <span>Sorted in numeric order. Click any Company name to reassign (e.g. <strong>WISON/DF</strong> → any subcontractor or <strong>WISON</strong>).</span>
             <span id="resCountSummary" class="font-extrabold text-[#163664] whitespace-nowrap"></span>
           </div>
 
-          <div class="overflow-x-auto flex-1">
+          <div class="overflow-x-auto flex-1 max-h-[680px] overflow-y-auto">
             <table class="w-full text-xs text-left border-collapse">
-              <thead class="bg-[#2F75B5] text-white text-[11px]">
+              <thead class="bg-[#2F75B5] text-white text-[11px] sticky top-0 z-10">
                 <tr>
                   <th class="px-3 py-2 border border-white/20">Permit / Cert No.</th>
                   <th class="px-2.5 py-2 border border-white/20 text-center">Type</th>
@@ -6225,7 +6225,6 @@ function pruneOldDriveFiles() {
       updateWaveUI();
       renderExtractLog();
       persistLocalState(true);
-      if (window.ptwResSyncFromTab1) { try { window.ptwResSyncFromTab1(stagedDocs, { silent: false }); } catch (e) {} }
 
       if (hitLimit && pendingQueue.length > 0) {
         showToast(`Wave limit reached! Staged ${addedCount} PDF(s); ${pendingQueue.length} remaining PDF(s) are safely queued — click "Extract Next Wave" to continue.`, 'warning');
@@ -7754,7 +7753,20 @@ function pruneOldDriveFiles() {
     (function() {
       const LS_RES_KEY = 'wison_ptw_reservations_clean_v1';
       const LS_MONTHS_KEY = 'wison_ptw_res_months_v1';
+      const LS_MAXSEQ_KEY = 'wison_ptw_res_maxseq_v1';
       const MONTH_NAMES = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+
+      const CAT_TABS = [
+        { key: 'PTW',  label: 'Permits (PTW)' },
+        { key: 'VEC',  label: 'VEC' },
+        { key: 'CSC',  label: 'CSC' },
+        { key: 'EXC',  label: 'EXC' },
+        { key: 'RCC',  label: 'RCC' },
+        { key: 'ATR',  label: 'ATR' },
+        { key: 'EASE', label: 'EASE' },
+        { key: 'IRC',  label: 'IRC' },
+        { key: 'ALL',  label: 'All' }
+      ];
 
       const DEFAULT_RESERVATIONS = [
         { id: '2612-1005312-000001804', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON', note: 'CWP — GRANULATOR 1A & TT-0011 (02-Dec to 15-Dec)' },
@@ -7792,14 +7804,27 @@ function pruneOldDriveFiles() {
 
       let reservations = lsLoad(LS_RES_KEY, DEFAULT_RESERVATIONS.map(x => ({ ...x })));
       let savedMonths = lsLoad(LS_MONTHS_KEY, ['DEC-2026', 'NOV-2026']);
+      let trackedMaxSeq = lsLoad(LS_MAXSEQ_KEY, {});
       let activeMonth = 'DEC-2026';
+      let activeCatTab = 'PTW';
       let lastWaBatch = [];
       let lastWaCaption = '';
 
       const BASE_NEXT_SEQ = { PTW: 2156, VEC: 1562, CSC: 135, EXC: 384, RCC: 88, ATR: 44, EASE: 19, IRC: 12 };
 
+      function normalizeCat(cat) {
+        const c = String(cat || 'PTW').toUpperCase().trim();
+        if (c === 'CSE' || c === 'CSC') return 'CSC';
+        if (['CWP', 'HWP', 'GWP', 'PTW'].includes(c)) return 'PTW';
+        if (['VEC', 'EXC', 'RCC', 'ATR', 'EASE', 'IRC'].includes(c)) return c;
+        return 'PTW';
+      }
       function normalizeNum(s) {
         return String(s || '').toUpperCase().replace(/\s+/g, '').replace(/-+/g, '-').trim();
+      }
+      function extractSeq(idStr) {
+        const m = String(idStr || '').match(/(\d+)\s*$/);
+        return m ? parseInt(m[1], 10) : 0;
       }
       function yymmToMonthKey(yymm) {
         const s = String(yymm || '').replace(/\D/g, '');
@@ -7831,23 +7856,58 @@ function pruneOldDriveFiles() {
           lsSave(LS_MONTHS_KEY, savedMonths);
         }
       }
+      function normalizeExistingRecords() {
+        let changed = false;
+        reservations.forEach(r => {
+          const nc = normalizeCat(r.category);
+          if (r.category !== nc) { r.category = nc; changed = true; }
+          if (!r.monthKey) { r.monthKey = detectMonthKey(r.id, 'DEC-2026'); changed = true; }
+          ensureMonth(r.monthKey);
+        });
+        if (changed) lsSave(LS_RES_KEY, reservations);
+      }
+
       function getMonthList() {
         return activeMonth === 'ALL' ? reservations : reservations.filter(r => (r.monthKey || 'DEC-2026') === activeMonth);
       }
-      function getNextSeqForType(cat) {
-        let maxSeq = (BASE_NEXT_SEQ[cat] || 1) - 1;
+
+      function getNextFreeSeq(cat, yymm) {
+        const normCat = normalizeCat(cat);
+        const mk = yymmToMonthKey(yymm) || (activeMonth === 'ALL' ? 'DEC-2026' : activeMonth);
+        let maxSeq = (mk === 'DEC-2026' ? ((BASE_NEXT_SEQ[normCat] || 1) - 1) : 0);
+
+        // Check tracked max seq seen from any Excel imports (including non-reserved/active rows)
+        const mkKey = `${mk}__${normCat}`;
+        if (trackedMaxSeq[mkKey]) maxSeq = Math.max(maxSeq, trackedMaxSeq[mkKey]);
+
+        // Check all saved reservations for this category (and month if matched, or global max if DEC-2026)
         reservations.forEach(r => {
-          if (r.category !== cat) return;
-          const m = String(r.id).match(/(\d+)$/);
-          if (m) maxSeq = Math.max(maxSeq, parseInt(m[1], 10));
+          if (normalizeCat(r.category) !== normCat) return;
+          if (r.monthKey && mk && r.monthKey !== mk) return;
+          const seq = extractSeq(r.id);
+          if (seq > maxSeq) maxSeq = seq;
         });
         return maxSeq + 1;
       }
+
       function formatNewId(cat, yymm, seq) {
-        if (cat === 'PTW') return `${yymm}-1005312-${String(seq).padStart(9, '0')}`;
-        if (cat === 'VEC') return `${yymm}-1005312-VEC-${String(seq).padStart(9, '0')}`;
-        if (cat === 'CSC') return `${yymm}-1005312-CSC -${String(seq).padStart(8, '0')}`;
-        return `${yymm}-1005312-${cat}-${String(seq).padStart(7, '0')}`;
+        const c = normalizeCat(cat);
+        if (c === 'PTW') return `${yymm}-1005312-${String(seq).padStart(9, '0')}`;
+        if (c === 'VEC') return `${yymm}-1005312-VEC-${String(seq).padStart(9, '0')}`;
+        if (c === 'CSC') return `${yymm}-1005312-CSC -${String(seq).padStart(8, '0')}`;
+        return `${yymm}-1005312-${c}-${String(seq).padStart(7, '0')}`;
+      }
+
+      function updateNextFreeUI(alsoSetInput) {
+        const cat = document.getElementById('resType').value;
+        const yymm = (document.getElementById('resYymm').value || '2612').replace(/\D/g, '').slice(0, 4) || '2612';
+        const nextSeq = getNextFreeSeq(cat, yymm);
+        const disp = document.getElementById('resNextFreeDisplay');
+        if (disp) disp.textContent = formatNewId(cat, yymm, nextSeq);
+        if (alsoSetInput) {
+          const inp = document.getElementById('resStartSeq');
+          if (inp) inp.value = nextSeq;
+        }
       }
 
       function renderMonthTabs() {
@@ -7874,6 +7934,39 @@ function pruneOldDriveFiles() {
             activeMonth = btn.getAttribute('data-res-month');
             if (activeMonth !== 'ALL') document.getElementById('resYymm').value = monthKeyToYymm(activeMonth);
             renderMonthTabs();
+            renderCategoryTabs();
+            renderPoolTable();
+            updateNextFreeUI(true);
+          });
+        });
+      }
+
+      function renderCategoryTabs() {
+        const wrap = document.getElementById('resCatTabsWrap');
+        if (!wrap) return;
+        const monthItems = getMonthList();
+        wrap.innerHTML = CAT_TABS.map(t => {
+          const items = t.key === 'ALL' ? monthItems : monthItems.filter(r => normalizeCat(r.category) === t.key);
+          const openCnt = items.filter(r => r.status === 'RESERVED').length;
+          const isAct = activeCatTab === t.key;
+          const cls = isAct
+            ? 'px-3 py-1.5 rounded-lg text-[11px] font-extrabold bg-[#163664] text-white shadow-xs flex items-center gap-1.5 transition-all'
+            : 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white hover:bg-slate-200/70 text-[#163664] border border-slate-200 flex items-center gap-1.5 transition-all';
+          const bCls = isAct ? 'bg-[#E60012] text-white' : 'bg-slate-100 text-slate-600';
+          return `<button type="button" data-cat-tab="${t.key}" class="${cls}">
+            <span>${t.label}</span>
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold ${bCls}">${openCnt}</span>
+          </button>`;
+        }).join('');
+
+        wrap.querySelectorAll('[data-cat-tab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeCatTab = btn.getAttribute('data-cat-tab');
+            if (activeCatTab !== 'ALL') {
+              document.getElementById('resType').value = activeCatTab;
+              updateNextFreeUI(true);
+            }
+            renderCategoryTabs();
             renderPoolTable();
           });
         });
@@ -7947,26 +8040,43 @@ function pruneOldDriveFiles() {
       }
 
       function renderPoolTable() {
-        const catF = document.getElementById('resFilterCat').value;
         const stF = document.getElementById('resFilterStatus').value;
         const q = (document.getElementById('resSearchBox').value || '').trim().toLowerCase();
 
         const monthItems = getMonthList();
-        const openCnt = monthItems.filter(r => r.status === 'RESERVED').length;
-        const usedCnt = monthItems.length - openCnt;
-
+        const totalOpen = monthItems.filter(r => r.status === 'RESERVED').length;
         const badge = document.getElementById('badgeMaker');
-        if (badge) badge.textContent = openCnt;
+        if (badge) badge.textContent = totalOpen;
+
+        const catItems = activeCatTab === 'ALL'
+          ? monthItems
+          : monthItems.filter(r => normalizeCat(r.category) === activeCatTab);
+
+        const openCnt = catItems.filter(r => r.status === 'RESERVED').length;
+        const usedCnt = catItems.length - openCnt;
+
+        const tabObj = CAT_TABS.find(t => t.key === activeCatTab) || CAT_TABS[0];
         const heading = document.getElementById('resPoolHeading');
-        if (heading) heading.textContent = `Permit & Certificate Reservations — ${activeMonth === 'ALL' ? 'ALL MONTHS' : activeMonth}`;
+        if (heading) heading.textContent = `${tabObj.label} Reservations — ${activeMonth === 'ALL' ? 'ALL MONTHS' : activeMonth}`;
         const summary = document.getElementById('resCountSummary');
         if (summary) summary.textContent = `${openCnt} Open · ${usedCnt} Used`;
 
-        const list = monthItems.filter(r => {
-          if (catF !== 'ALL' && r.category !== catF) return false;
+        // Filter & sort strictly in ascending order (by category order if ALL, then by numeric sequence!)
+        const catOrder = { PTW: 1, VEC: 2, CSC: 3, EXC: 4, RCC: 5, ATR: 6, EASE: 7, IRC: 8 };
+        const list = catItems.filter(r => {
           if (stF !== 'ALL' && r.status !== stF) return false;
           if (q && !(r.id.toLowerCase().includes(q) || r.company.toLowerCase().includes(q) || (r.note || '').toLowerCase().includes(q))) return false;
           return true;
+        }).sort((a, b) => {
+          if (activeCatTab === 'ALL') {
+            const ca = catOrder[normalizeCat(a.category)] || 99;
+            const cb = catOrder[normalizeCat(b.category)] || 99;
+            if (ca !== cb) return ca - cb;
+          }
+          const ma = monthSortVal(a.monthKey || 'DEC-2026');
+          const mb = monthSortVal(b.monthKey || 'DEC-2026');
+          if (ma !== mb) return ma - mb;
+          return extractSeq(a.id) - extractSeq(b.id);
         });
 
         const tbody = document.getElementById('resPoolBody');
@@ -7976,7 +8086,7 @@ function pruneOldDriveFiles() {
           return `
             <tr class="${i % 2 === 0 ? 'bg-[#E9F1FA]/60' : 'bg-white'} hover:bg-amber-50/60">
               <td class="px-3 py-2 font-mono font-bold text-slate-900 whitespace-nowrap">${r.id}</td>
-              <td class="px-2.5 py-2 text-center font-bold text-[#163664]">${r.category}</td>
+              <td class="px-2.5 py-2 text-center font-bold text-[#163664]">${normalizeCat(r.category)}</td>
               <td class="px-2.5 py-2 text-center">
                 <button type="button" data-toggle-id="${r.id}" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${stCls}" title="Click to toggle RESERVED / USED">${r.status}</button>
               </td>
@@ -7993,7 +8103,7 @@ function pruneOldDriveFiles() {
               </td>
             </tr>
           `;
-        }).join('') || '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No reservations in this month yet.</td></tr>';
+        }).join('') || `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No ${tabObj.label} reservations in this month yet.</td></tr>`;
 
         tbody.querySelectorAll('[data-edit-co]').forEach(inp => {
           inp.addEventListener('change', () => {
@@ -8026,6 +8136,7 @@ function pruneOldDriveFiles() {
               item.status = item.status === 'RESERVED' ? 'USED' : 'RESERVED';
               lsSave(LS_RES_KEY, reservations);
               renderMonthTabs();
+              renderCategoryTabs();
               renderPoolTable();
             }
           });
@@ -8037,53 +8148,37 @@ function pruneOldDriveFiles() {
             reservations = reservations.filter(x => x.id !== id);
             lsSave(LS_RES_KEY, reservations);
             renderMonthTabs();
+            renderCategoryTabs();
             renderPoolTable();
+            updateNextFreeUI(false);
           });
         });
       }
 
-      // Auto-sync from Tab 1 uploads: mark matched reservations USED with extracted details (or remove if desired)
-      window.ptwResSyncFromTab1 = function(docsArray, opts) {
-        const list = Array.isArray(docsArray) ? docsArray : (typeof stagedDocs !== 'undefined' ? stagedDocs : []);
-        if (!list.length) {
-          if (!(opts && opts.silent) && typeof showToast === 'function') showToast('No uploaded permits found in Tab 1 yet.', 'info');
-          return;
-        }
-        let matched = 0;
-        list.forEach(doc => {
-          const norm = normalizeNum(doc.number);
-          if (!norm) return;
-          const idx = reservations.findIndex(r => normalizeNum(r.id) === norm);
-          if (idx >= 0) {
-            reservations[idx].status = 'USED';
-            if (doc.company) reservations[idx].company = doc.company;
-            reservations[idx].note = `${doc.docType || ''} — ${doc.location || doc.description || 'Uploaded in Tab 1'}`.slice(0, 90);
-            matched++;
-          }
-        });
-        if (matched > 0) {
-          lsSave(LS_RES_KEY, reservations);
-          renderMonthTabs();
-          renderPoolTable();
-          if (!(opts && opts.silent) && typeof showToast === 'function') {
-            showToast(`Updated ${matched} reservation(s) from Tab 1 uploads!`, 'success');
-          }
-        } else if (!(opts && opts.silent) && typeof showToast === 'function') {
-          showToast('Checked Tab 1 uploads — no open reservations matched.', 'info');
-        }
-      };
-
       async function exportReservationsExcel() {
         if (!window.ExcelJS) return;
         const wb = new window.ExcelJS.Workbook();
-        const ws = wb.addWorksheet(activeMonth === 'ALL' ? 'All Reservations' : activeMonth);
-        ws.addRow(['Permit / Certificate No.', 'Type', 'Month', 'Status', 'Company', 'Notes / Details']);
-        ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-        ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF163664' } };
-        getMonthList().forEach(r => {
-          ws.addRow([r.id, r.category, r.monthKey || 'DEC-2026', r.status, r.company, r.note || '']);
+        const monthItems = getMonthList();
+        const exportCats = CAT_TABS.filter(t => t.key !== 'ALL');
+
+        let sheetsAdded = 0;
+        exportCats.forEach(t => {
+          const rows = monthItems
+            .filter(r => normalizeCat(r.category) === t.key)
+            .sort((a, b) => extractSeq(a.id) - extractSeq(b.id));
+          if (!rows.length) return;
+          const ws = wb.addWorksheet(t.key);
+          ws.addRow(['Permit / Certificate No.', 'Type', 'Month', 'Status', 'Company', 'Notes / Details']);
+          ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+          ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF163664' } };
+          rows.forEach(r => ws.addRow([r.id, t.key, r.monthKey || 'DEC-2026', r.status, r.company, r.note || '']));
+          ws.columns.forEach(c => { c.width = 24; });
+          sheetsAdded++;
         });
-        ws.columns.forEach(c => { c.width = 24; });
+        if (!sheetsAdded) {
+          const ws = wb.addWorksheet('Reservations');
+          ws.addRow(['Permit / Certificate No.', 'Type', 'Month', 'Status', 'Company', 'Notes / Details']);
+        }
         const buf = await wb.xlsx.writeBuffer();
         const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
         const a = document.createElement('a');
@@ -8094,38 +8189,53 @@ function pruneOldDriveFiles() {
       }
 
       function initReservations() {
+        normalizeExistingRecords();
+
         document.getElementById('resType').addEventListener('change', (e) => {
-          document.getElementById('resStartSeq').value = getNextSeqForType(e.target.value);
+          const val = e.target.value;
+          activeCatTab = val;
+          renderCategoryTabs();
+          renderPoolTable();
+          updateNextFreeUI(true);
         });
+        document.getElementById('resYymm').addEventListener('input', () => updateNextFreeUI(true));
+        document.getElementById('resBtnUseNextFree').addEventListener('click', () => updateNextFreeUI(true));
+
         document.getElementById('resCompany').addEventListener('input', (e) => {
           const shortCo = (e.target.value.trim() || 'WISON').replace(/^WISON\//i, '');
           document.getElementById('resNote').value = 'Reserved by ' + shortCo;
         });
 
         document.getElementById('resBtnReserveNow').addEventListener('click', () => {
-          const cat = document.getElementById('resType').value;
+          const cat = normalizeCat(document.getElementById('resType').value);
           const co = (document.getElementById('resCompany').value || 'WISON').trim().toUpperCase();
           const yymm = (document.getElementById('resYymm').value || '2612').replace(/\D/g, '').slice(0, 4) || '2612';
-          const startSeq = Math.max(1, parseInt(document.getElementById('resStartSeq').value, 10) || getNextSeqForType(cat));
+          const startSeq = Math.max(1, parseInt(document.getElementById('resStartSeq').value, 10) || getNextFreeSeq(cat, yymm));
           const qty = Math.min(50, Math.max(1, parseInt(document.getElementById('resQty').value, 10) || 1));
           const note = (document.getElementById('resNote').value || `Reserved by ${co}`).trim();
           const mk = yymmToMonthKey(yymm) || 'DEC-2026';
           ensureMonth(mk);
           activeMonth = mk;
+          activeCatTab = cat;
 
           const created = [];
           for (let i = 0; i < qty; i++) {
-            const id = formatNewId(cat, yymm, startSeq + i);
+            const seq = startSeq + i;
+            const id = formatNewId(cat, yymm, seq);
             const item = { id, category: cat, monthKey: mk, status: 'RESERVED', company: co, note };
             if (!reservations.some(r => normalizeNum(r.id) === normalizeNum(id))) {
               reservations.push(item);
             }
+            const mkKey = `${mk}__${cat}`;
+            trackedMaxSeq[mkKey] = Math.max(trackedMaxSeq[mkKey] || 0, seq);
             created.push(item);
           }
           lsSave(LS_RES_KEY, reservations);
-          document.getElementById('resStartSeq').value = startSeq + qty;
+          lsSave(LS_MAXSEQ_KEY, trackedMaxSeq);
           renderMonthTabs();
+          renderCategoryTabs();
           renderPoolTable();
+          updateNextFreeUI(true);
           renderWhatsappCard(created, `${qty} x ${cat}`);
           if (typeof showToast === 'function') showToast(`Reserved ${qty} x ${cat} for ${co} (${mk})!`, 'success');
         });
@@ -8152,12 +8262,11 @@ function pruneOldDriveFiles() {
           activeMonth = clean;
           document.getElementById('resYymm').value = monthKeyToYymm(clean);
           renderMonthTabs();
+          renderCategoryTabs();
           renderPoolTable();
+          updateNextFreeUI(true);
         });
 
-        document.getElementById('resBtnSyncTab1').addEventListener('click', () => {
-          window.ptwResSyncFromTab1(typeof stagedDocs !== 'undefined' ? stagedDocs : [], { silent: false });
-        });
         document.getElementById('resBtnExportExcel').addEventListener('click', exportReservationsExcel);
 
         document.getElementById('resImportXlsx').addEventListener('change', async (e) => {
@@ -8171,14 +8280,20 @@ function pruneOldDriveFiles() {
               const vals = row.values.map(v => String(v || '').trim());
               const idCell = vals.find(v => /^\d{4}-1005312-/.test(v));
               if (!idCell) return;
+              const mCat = idCell.match(/1005312-([A-Z]+)\s*-/i);
+              const cat = normalizeCat(mCat ? mCat[1] : 'PTW');
+              const mk = detectMonthKey(idCell, activeMonth);
+              ensureMonth(mk);
+
+              // Track highest sequence seen across ALL rows (even ACTIVE/USED) so Next Free is always accurate!
+              const seq = extractSeq(idCell);
+              const mkKey = `${mk}__${cat}`;
+              if (seq > (trackedMaxSeq[mkKey] || 0)) trackedMaxSeq[mkKey] = seq;
+
               const isRes = vals.some(v => /reserved/i.test(v));
               if (!isRes) return;
               const co = vals.find(v => /^WISON/i.test(v)) || 'WISON';
               const note = vals.find(v => /^Reserved by/i.test(v)) || `Reserved by ${co}`;
-              const mCat = idCell.match(/1005312-([A-Z]+)\s*-/);
-              const cat = mCat ? mCat[1] : 'PTW';
-              const mk = detectMonthKey(idCell, activeMonth);
-              ensureMonth(mk);
               if (!reservations.some(r => normalizeNum(r.id) === normalizeNum(idCell))) {
                 reservations.push({ id: idCell, category: cat, monthKey: mk, status: 'RESERVED', company: co, note });
                 added++;
@@ -8186,20 +8301,24 @@ function pruneOldDriveFiles() {
             });
           });
           lsSave(LS_RES_KEY, reservations);
+          lsSave(LS_MAXSEQ_KEY, trackedMaxSeq);
           e.target.value = '';
           renderMonthTabs();
+          renderCategoryTabs();
           renderPoolTable();
-          if (typeof showToast === 'function') showToast(`Imported ${added} reservation(s) from Excel.`, 'success');
+          updateNextFreeUI(true);
+          if (typeof showToast === 'function') showToast(`Imported ${added} reservation(s) and updated latest free sequence numbers.`, 'success');
         });
 
-        ['resFilterCat', 'resFilterStatus', 'resSearchBox'].forEach(id => {
+        ['resFilterStatus', 'resSearchBox'].forEach(id => {
           document.getElementById(id).addEventListener('input', renderPoolTable);
           document.getElementById(id).addEventListener('change', renderPoolTable);
         });
 
-        document.getElementById('resStartSeq').value = getNextSeqForType('PTW');
         renderMonthTabs();
+        renderCategoryTabs();
         renderPoolTable();
+        updateNextFreeUI(true);
         renderWhatsappCard(
           reservations.filter(r => r.status === 'RESERVED').slice(0, 5),
           '5 x PTW (Sample Preview)'
