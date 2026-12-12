@@ -6351,6 +6351,16 @@ function pruneOldDriveFiles() {
       updateWaveUI();
       renderExtractLog();
       persistLocalState(true);
+      if (window.ptwResMarkUsedFromTab1) {
+        try {
+          window.ptwResMarkUsedFromTab1(stagedDocs.map(d => ({
+            number: d.number,
+            docType: d.docType,
+            company: d.company,
+            rawYymm: d.rawYymm
+          })));
+        } catch (e) {}
+      }
 
       if (hitLimit && pendingQueue.length > 0) {
         showToast(`Wave limit reached! Staged ${addedCount} PDF(s); ${pendingQueue.length} remaining PDF(s) are safely queued — click "Extract Next Wave" to continue.`, 'warning');
@@ -7923,7 +7933,84 @@ function pruneOldDriveFiles() {
         { id: '2612-1005312-VEC-000001558', category: 'VEC', monthKey: 'DEC-2026', status: 'RESERVED', company: 'WISON', note: 'Reserved by WISON' },
         { id: '2612-1005312-VEC-000001559', category: 'VEC', monthKey: 'DEC-2026', status: 'RESERVED', company: 'WISON', note: 'Reserved by WISON' },
         { id: '2612-1005312-VEC-000001560', category: 'VEC', monthKey: 'DEC-2026', status: 'RESERVED', company: 'WISON', note: 'Reserved by WISON' },
-        { id: '2612-1005312-VEC-000001561', category: 'VEC', monthKey: 'DEC-2026', status: 'RESERVED', company: 'WISON', note: 'Reserved by WISON' }
+        { id: '2612-1005312-VEC-000001561', category: 'VEC', monthKey: 'DEC-2026', status: 'RESERVED', company: 'WISON', note: 'Reserved by WISON' },
+        // TCC Uploaded & Used Records (DEC-2026)
+        { id: '2612-1005312-000001812', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/TCC', note: 'CWP — Uploaded (TCC)' },
+        { id: '2612-1005312-000001814', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/TCC', note: 'HWP — Uploaded (TCC)' },
+        { id: '2612-1005312-000001815', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/TCC', note: 'HWP — Uploaded (TCC)' },
+        { id: '2612-1005312-000001818', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/TCC', note: 'CWP — Uploaded (TCC)' },
+        { id: '2612-1005312-000001866', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/TCC', note: 'HWP — Uploaded (TCC)' },
+        { id: '2612-1005312-VEC-000001458', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/TCC', note: 'Vehicle Entry — Uploaded (TCC)' },
+        { id: '2612-1005312-VEC-000001507', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/TCC', note: 'Vehicle Entry — Uploaded (TCC)' },
+        { id: '2612-1005312-VEC-000001508', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/TCC', note: 'Vehicle Entry — Uploaded (TCC)' },
+        { id: '2612-1005312-VEC-000001511', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/TCC', note: 'Vehicle Entry — Uploaded (TCC)' },
+        { id: '2612-1005312-VEC-000001514', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/TCC', note: 'Vehicle Entry — Uploaded (TCC)' },
+        { id: '2612-1005312-EXC-00000388', category: 'EXC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/TCC', note: 'Excavation — Uploaded (TCC)' },
+        { id: '2612-1005312-CSE-0000078', category: 'CSC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/TCC', note: 'Confined Space Entry — Uploaded (TCC)' },
+        { id: '2612-1005312-CSE-0000079', category: 'CSC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/TCC', note: 'Confined Space Entry — Uploaded (TCC)' },
+        { id: '2612-1005312-CSE-0000080', category: 'CSC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/TCC', note: 'Confined Space Entry — Uploaded (TCC)' },
+        { id: '2612-1005312-ATR-0000060', category: 'ATR', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/TCC', note: 'Atmospheric Test Record — Uploaded (TCC)' },
+        { id: '2612-1005312-ATR-0000061', category: 'ATR', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/TCC', note: 'Atmospheric Test Record — Uploaded (TCC)' },
+        { id: '2612-1005312-ATR-0000062', category: 'ATR', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/TCC', note: 'Atmospheric Test Record — Uploaded (TCC)' },
+        // INCOL Uploaded & Used Records (DEC-2026)
+        { id: '2612-1005312-000001847', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001850', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001899', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001901', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001902', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001903', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001904', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001905', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001946', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001846', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001848', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001849', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001896', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001790', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001791', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001841', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001842', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001843', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001844', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001786', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'CWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001845', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'HWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001897', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'HWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001898', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'HWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001900', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'HWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001788', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'HWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001789', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'HWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001792', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'HWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001793', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'HWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001787', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'HWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001785', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'HWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-000001784', category: 'PTW', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'HWP — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001543', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001596', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001541', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001542', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001544', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001545', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001546', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001592', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001593', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001594', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001595', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001483', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001484', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001485', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001486', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001487', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001488', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001489', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001537', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001539', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001540', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001482', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001481', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-VEC-000001480', category: 'VEC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Vehicle Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-EXC-00000416', category: 'EXC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Excavation — Uploaded (INCOL)' },
+        { id: '2612-1005312-CSC-00000094', category: 'CSC', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Confined Space Entry — Uploaded (INCOL)' },
+        { id: '2612-1005312-ATR-0000076', category: 'ATR', monthKey: 'DEC-2026', status: 'USED', company: 'WISON/INCOL', note: 'Atmospheric Test Record — Uploaded (INCOL)' }
       ];
 
       function lsLoad(k, def) {
@@ -8006,7 +8093,7 @@ function pruneOldDriveFiles() {
       let lastWaBatch = [];
       let lastWaCaption = '';
 
-      const BASE_NEXT_SEQ = { PTW: 2156, VEC: 1562, CSC: 135, EXC: 384, RCC: 88, ATR: 44, EASE: 19, IRC: 12 };
+      const BASE_NEXT_SEQ = { PTW: 2156, VEC: 1597, CSC: 135, EXC: 417, RCC: 88, ATR: 77, EASE: 19, IRC: 12 };
 
       function normalizeCat(cat) {
         const c = String(cat || 'PTW').toUpperCase().trim();
@@ -8402,8 +8489,88 @@ function pruneOldDriveFiles() {
         setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       }
 
+
+      // One-time merge of TCC USED items so existing localStorage users get them automatically
+      const LS_TCC_SEED_KEY = 'wison_ptw_tcc_incol_dec26_seeded_v2';
+      function mergeTccSeedOnce() {
+        try {
+          if (localStorage.getItem(LS_TCC_SEED_KEY)) return;
+          const tccItems = DEFAULT_RESERVATIONS.filter(x => x.company === 'WISON/TCC' || x.company === 'WISON/INCOL');
+          let changed = false;
+          tccItems.forEach(item => {
+            const idx = reservations.findIndex(r => normalizeNum(r.id) === normalizeNum(item.id));
+            if (idx >= 0) {
+              if (reservations[idx].status !== 'USED') {
+                reservations[idx].status = 'USED';
+                reservations[idx].company = item.company;
+                reservations[idx].note = item.note;
+                changed = true;
+              }
+            } else {
+              reservations.push({ ...item });
+              changed = true;
+            }
+          });
+          localStorage.setItem(LS_TCC_SEED_KEY, '1');
+          if (changed) lsSave(LS_RES_KEY, reservations);
+        } catch (e) {}
+      }
+
+      // Lightweight number-only tracker: marks uploaded Tab 1 PDFs/ZIPs as USED without copying PDF blobs
+      window.ptwResMarkUsedFromTab1 = function(items) {
+        if (!Array.isArray(items) || !items.length) return;
+        let changed = 0;
+        items.forEach(d => {
+          const rawType = String(d.docType || 'PTW').toUpperCase();
+          const cat = normalizeCat(rawType);
+          const rawNum = String(d.number || '').trim();
+          if (!rawNum) return;
+          const yymm = String(d.rawYymm || '2612').replace(/\D/g, '').slice(0, 4) || '2612';
+          const seq = extractSeq(rawNum);
+          const fullId = /^\d{4}-100[56]312-/.test(rawNum) ? rawNum : (seq > 0 ? formatNewId(cat, yymm, seq) : rawNum);
+          const mk = detectMonthKey(fullId, activeMonth === 'ALL' ? 'DEC-2026' : activeMonth);
+          ensureMonth(mk);
+
+          const normFull = normalizeNum(fullId);
+          const idx = reservations.findIndex(r => {
+            if (normalizeNum(r.id) === normFull) return true;
+            return seq > 0 && normalizeCat(r.category) === cat && (r.monthKey || 'DEC-2026') === mk && extractSeq(r.id) === seq;
+          });
+
+          const noteText = `${rawType} — Uploaded in Excel Tracker`;
+          if (idx >= 0) {
+            if (reservations[idx].status !== 'USED' || (d.company && reservations[idx].company !== d.company)) {
+              reservations[idx].status = 'USED';
+              if (d.company) reservations[idx].company = d.company;
+              if (!reservations[idx].note || /^Reserved by /i.test(reservations[idx].note)) {
+                reservations[idx].note = noteText;
+              }
+              changed++;
+            }
+          } else {
+            reservations.push({
+              id: fullId,
+              category: cat,
+              monthKey: mk,
+              status: 'USED',
+              company: d.company || 'WISON',
+              note: noteText
+            });
+            changed++;
+          }
+        });
+        if (changed > 0) {
+          lsSave(LS_RES_KEY, reservations);
+          renderMonthTabs();
+          renderCategoryTabs();
+          renderPoolTable();
+          updateNextFreeUI(true);
+        }
+      };
+
       function initReservations() {
         normalizeExistingRecords();
+        mergeTccSeedOnce();
 
         document.getElementById('resType').addEventListener('change', (e) => {
           const val = e.target.value;
