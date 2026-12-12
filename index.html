@@ -8053,6 +8053,7 @@ function pruneOldDriveFiles() {
           reservations,
           savedMonths,
           trackedMaxSeq,
+          seqCleanV2: true,
           updatedAt: Number(localStorage.getItem(LS_UPDATED_KEY) || 0)
         };
       };
@@ -8066,7 +8067,7 @@ function pruneOldDriveFiles() {
           suppressCloudPush = true;
           reservations = cloud.reservations;
           if (Array.isArray(cloud.savedMonths) && cloud.savedMonths.length) savedMonths = cloud.savedMonths;
-          if (cloud.trackedMaxSeq && typeof cloud.trackedMaxSeq === 'object') trackedMaxSeq = cloud.trackedMaxSeq;
+          if (cloud.seqCleanV2 && cloud.trackedMaxSeq && typeof cloud.trackedMaxSeq === 'object') trackedMaxSeq = cloud.trackedMaxSeq;
           lsSave(LS_RES_KEY, reservations);
           lsSave(LS_MONTHS_KEY, savedMonths);
           lsSave(LS_MAXSEQ_KEY, trackedMaxSeq);
@@ -8492,6 +8493,15 @@ function pruneOldDriveFiles() {
 
       // One-time merge of TCC USED items so existing localStorage users get them automatically
       const LS_TCC_SEED_KEY = 'wison_ptw_tcc_incol_dec26_seeded_v2';
+      const LS_SEQ_CLEAN_KEY = 'wison_ptw_seq_clean_v2';
+      function cleanStaleMaxSeqOnce() {
+        try {
+          if (localStorage.getItem(LS_SEQ_CLEAN_KEY)) return;
+          trackedMaxSeq = {};
+          localStorage.setItem(LS_SEQ_CLEAN_KEY, '1');
+          lsSave(LS_MAXSEQ_KEY, trackedMaxSeq);
+        } catch (e) {}
+      }
       function mergeTccSeedOnce() {
         try {
           if (localStorage.getItem(LS_TCC_SEED_KEY)) return;
@@ -8570,6 +8580,7 @@ function pruneOldDriveFiles() {
 
       function initReservations() {
         normalizeExistingRecords();
+        cleanStaleMaxSeqOnce();
         mergeTccSeedOnce();
 
         document.getElementById('resType').addEventListener('change', (e) => {
